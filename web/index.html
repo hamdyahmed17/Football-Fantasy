@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PITCH XI — Fantasy Football Arena</title>
+  <link rel="stylesheet" href="/style.css?v=4" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- LEFT COMMAND RAIL -->
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-emblem">XI</div>
+          <div>
+            <div class="brand-name">PITCH<span>XI</span></div>
+            <div class="brand-tag">FANTASY ARENA</div>
+          </div>
+        </div>
+
+        <div id="seasonBadge" class="season-chip live">
+          <span class="live-dot"></span><span>SEASON LIVE</span>
+        </div>
+
+        <nav class="side-nav" aria-label="Main Navigation">
+          <button class="nav-item active" data-tab="market">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+            <span>Transfer Market</span>
+          </button>
+          <button class="nav-item" data-tab="pitch">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>My Tactical Pitch</span>
+            <span id="navSquadCount" class="nav-pill hidden">0/5</span>
+          </button>
+          <button class="nav-item" data-tab="wheel">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21"/></svg>
+            <span>Lucky Wheel</span>
+            <span id="navSpinCount" class="nav-pill volt hidden">0</span>
+          </button>
+          <button class="nav-item" data-tab="rankings">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            <span>Leaderboard</span>
+          </button>
+          <button class="nav-item" data-tab="admin">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>Admin Studio</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer" id="authCard"></div>
+    </aside>
+
+    <!-- MAIN ARENA STAGE -->
+    <div class="stage">
+      <!-- Winner Banner -->
+      <section id="winnerBanner" class="champion-banner hidden"></section>
+
+      <!-- TAB 1: TRANSFER MARKET (COLLECTIBLE FOIL CARDS) -->
+      <section id="tab-market" class="view active">
+        <header class="hero-header">
+          <div>
+            <div class="eyebrow">GLOBAL SCOUTING &amp; TRANSFERS</div>
+            <h1>Transfer Market</h1>
+          </div>
+          <div class="hero-metrics" id="heroMetrics"></div>
+        </header>
+
+        <!-- Manager Live Budget Bar (shown when logged in as player) -->
+        <div id="marketManagerBar" class="manager-dock hidden"></div>
+
+        <!-- Controls -->
+        <div class="market-controls">
+          <div class="search-field">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="searchInput" type="text" placeholder="Search footballers or clubs..." autocomplete="off" />
+            <button id="clearSearchBtn" class="ghost-btn hidden">Clear</button>
+          </div>
+
+          <div class="control-right">
+            <select id="sortSelect" class="select-input" aria-label="Sort footballers">
+              <option value="default">Sort: League Order</option>
+              <option value="price-desc">Value: High to Low</option>
+              <option value="price-asc">Value: Low to High</option>
+              <option value="pts-desc">Points: Highest First</option>
+              <option value="name-asc">Name: A to Z</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="leagueFilters" class="filter-bar"></div>
+        <div id="marketContent" class="cards-wrap"></div>
+      </section>
+
+      <!-- TAB 2: MY TACTICAL PITCH -->
+      <section id="tab-pitch" class="view">
+        <header class="hero-header">
+          <div>
+            <div class="eyebrow">MATCHDAY LINEUP &amp; FORMATION</div>
+            <h1>My Tactical Pitch</h1>
+          </div>
+          <div id="pitchHeaderActions"></div>
+        </header>
+
+        <div id="pitchViewContent"></div>
+      </section>
+
+      <!-- TAB 3: LUCKY WHEEL ARENA -->
+      <section id="tab-wheel" class="view">
+        <header class="hero-header">
+          <div>
+            <div class="eyebrow">BONUS REWARD ENGINE</div>
+            <h1>Lucky Wheel</h1>
+          </div>
+          <div class="wheel-head-controls">
+            <button id="soundToggleBtn" class="outline-btn" type="button">Sound: ON</button>
+            <span id="spinsBadge" class="volt-badge">0 Spins</span>
+          </div>
+        </header>
+
+        <div class="wheel-arena">
+          <div class="panel wheel-main-panel">
+            <div class="wheel-rig">
+              <div class="wheel-needle" aria-hidden="true">
+                <svg viewBox="0 0 40 36" width="38" height="34">
+                  <polygon points="20,34 4,4 36,4" fill="#d4ff00" stroke="#09090b" stroke-width="3" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div class="wheel-disc-wrap">
+                <canvas id="wheelCanvas" width="460" height="460"></canvas>
+                <canvas id="confettiCanvas" width="460" height="460" aria-hidden="true"></canvas>
+                <button id="wheelHubBtn" class="wheel-hub-btn" type="button" aria-label="Spin Lucky Wheel">SPIN</button>
+              </div>
+            </div>
+
+            <button id="spinBtn" class="volt-btn lg-btn" type="button">SPIN THE WHEEL</button>
+            <div id="wheelResult" class="wheel-outcome hidden"></div>
+          </div>
+
+          <div class="wheel-info-col">
+            <div class="panel">
+              <div class="panel-head">
+                <h3>Prize Segments</h3>
+                <span class="micro-tag">EQUAL ODDS</span>
+              </div>
+              <p class="subtext">Start with 1 free spin and unlock +1 spin after every completed matchday.</p>
+              <div id="prizeLegend" class="prize-grid"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h3>Spin Log</h3>
+                <span class="micro-tag">SESSION</span>
+              </div>
+              <div id="spinHistory" class="spin-log">
+                <p class="subtext">No spins yet.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: LEADERBOARD -->
+      <section id="tab-rankings" class="view">
+        <header class="hero-header">
+          <div>
+            <div class="eyebrow">CHAMPIONSHIP TABLE</div>
+            <h1>Leaderboard</h1>
+          </div>
+          <span class="micro-tag">MIN 5 PLAYERS TO QUALIFY</span>
+        </header>
+
+        <div id="podiumGrid" class="podium-stage"></div>
+
+        <div class="panel table-panel">
+          <table class="pro-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Manager</th>
+                <th>Squad</th>
+                <th>Budget Left</th>
+                <th class="right">Points</th>
+              </tr>
+            </thead>
+            <tbody id="rankingsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 5: ADMIN STUDIO -->
+      <section id="tab-admin" class="view">
+        <header class="hero-header">
+          <div>
+            <div class="eyebrow">COMPETITION OPERATIONS</div>
+            <h1>Admin Studio</h1>
+          </div>
+        </header>
+
+        <div id="adminLocked" class="panel admin-gate">
+          <div class="gate-badge">RESTRICTED ACCESS</div>
+          <h2>Sign In as Administrator</h2>
+          <p class="subtext">Authenticate to simulate matchdays, adjust club rosters, and close the season.</p>
+          <form id="adminInlineLoginForm" class="form-stack">
+            <label class="field-group">
+              <span>Admin Username</span>
+              <input id="adminUserInput" class="text-input" placeholder="Username" autocomplete="username" required />
+            </label>
+            <label class="field-group">
+              <span>Password</span>
+              <input id="adminPassInput" type="password" class="text-input" placeholder="Password" autocomplete="current-password" required />
+            </label>
+            <button type="submit" class="volt-btn full-btn">Enter Admin Studio</button>
+          </form>
+        </div>
+
+        <div id="adminDashboard" class="hidden">
+          <!-- Matchday Broadcast Simulator -->
+          <div class="admin-top-row">
+            <div class="panel match-panel">
+              <div class="panel-head">
+                <div>
+                  <h3>Matchday Simulator</h3>
+                  <p class="subtext">Scorers: +5 pts &amp; +$2,500/goal &bull; Non-scorers: -$1,000 &bull; All managers: +1 Wheel Spin</p>
+                </div>
+                <span id="matchGoalsBadge" class="volt-badge">0 Goals</span>
+              </div>
+
+              <div class="match-toolbar">
+                <select id="matchLeagueSelect" class="select-input"></select>
+                <button id="playMatchBtn" class="volt-btn" type="button">Submit Matchday</button>
+              </div>
+
+              <div id="liveScoreboard" class="live-scoreboard"></div>
+              <div id="matchScorersList" class="scorers-wrap"></div>
+            </div>
+
+            <div class="panel season-end-panel">
+              <div class="gate-badge danger-tag">END OF SEASON</div>
+              <h3>Finalize Competition</h3>
+              <p class="subtext">Locks transfers, new registrations, wheel spins, and edits. Officially crowns the #1 Champion and Top 3 podium.</p>
+              <button id="endCompBtn" class="danger-btn full-btn" type="button">End Competition &amp; Crown Winner</button>
+            </div>
+          </div>
+
+          <!-- Registry CRUD -->
+          <div class="admin-crud-row">
+            <div class="panel">
+              <h3>New League</h3>
+              <p class="subtext">Expand the competition with a new division.</p>
+              <form id="addLeagueForm" class="form-stack">
+                <label class="field-group">
+                  <span>League Name</span>
+                  <input name="name" class="text-input" placeholder="e.g. Serie A" required />
+                </label>
+                <button type="submit" class="volt-btn full-btn">Create League</button>
+              </form>
+            </div>
+
+            <div class="panel">
+              <h3>Club Registry</h3>
+              <form id="addTeamForm" class="form-stack">
+                <label class="field-group">
+                  <span>Add Club</span>
+                  <select name="leagueId" id="addTeamLeagueSelect" class="select-input"></select>
+                </label>
+                <input name="name" class="text-input" placeholder="Club Name" required />
+                <button type="submit" class="volt-btn full-btn">Add Club</button>
+              </form>
+              <div class="rule"></div>
+              <form id="updateTeamForm" class="form-stack">
+                <label class="field-group">
+                  <span>Rename or Remove Club</span>
+                  <select name="teamId" id="manageTeamSelect" class="select-input"></select>
+                </label>
+                <input name="name" class="text-input" placeholder="New Club Name" required />
+                <div class="btn-split">
+                  <button type="submit" class="outline-btn full-btn">Rename</button>
+                  <button type="button" id="deleteTeamBtn" class="danger-btn full-btn">Remove</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="panel">
+              <h3>Player Registry</h3>
+              <form id="addFootballerForm" class="form-stack">
+                <label class="field-group">
+                  <span>Sign Player to Club</span>
+                  <select name="teamId" id="addFbTeamSelect" class="select-input"></select>
+                </label>
+                <input name="name" class="text-input" placeholder="Footballer Name" required />
+                <input name="price" type="number" min="1" class="text-input" placeholder="Value ($)" required />
+                <button type="submit" class="volt-btn full-btn">Register Player</button>
+              </form>
+              <div class="rule"></div>
+              <form id="updateFootballerForm" class="form-stack">
+                <label class="field-group">
+                  <span>Edit or Remove Player</span>
+                  <select name="footballerId" id="manageFbSelect" class="select-input"></select>
+                </label>
+                <input name="name" id="editFbName" class="text-input" placeholder="Updated Name" required />
+                <input name="price" id="editFbPrice" type="number" min="1" class="text-input" placeholder="Updated Value ($)" required />
+                <div class="btn-split">
+                  <button type="submit" class="outline-btn full-btn">Update</button>
+                  <button type="button" id="deleteFbBtn" class="danger-btn full-btn">Remove</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- AUTH MODAL -->
+  <div id="authModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="authModal"></div>
+    <div class="modal-box">
+      <div class="modal-top">
+        <div class="seg-tabs">
+          <button class="seg-tab active" data-auth-mode="login" type="button">Sign In</button>
+          <button class="seg-tab" data-auth-mode="register" type="button">Register</button>
+        </div>
+        <button class="close-x" data-close="authModal" type="button" aria-label="Close">&times;</button>
+      </div>
+      <p id="authSubtitle" class="subtext" style="margin-bottom:16px">Sign in with your manager or administrator credentials.</p>
+      <form id="authForm" class="form-stack">
+        <label class="field-group">
+          <span>Username</span>
+          <input id="authUsername" class="text-input" placeholder="Enter username" autocomplete="username" required />
+        </label>
+        <label class="field-group">
+          <span>Password</span>
+          <input id="authPassword" type="password" class="text-input" placeholder="Enter password" autocomplete="current-password" required />
+        </label>
+        <button type="submit" id="authSubmitBtn" class="volt-btn full-btn">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- SWAP MODAL -->
+  <div id="replaceModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="replaceModal"></div>
+    <div class="modal-box wide">
+      <div class="modal-top">
+        <h3>Transfer Swap</h3>
+        <button class="close-x" data-close="replaceModal" type="button" aria-label="Close">&times;</button>
+      </div>
+      <p id="replaceSummary" class="subtext"></p>
+      <div id="replaceOptions" class="swap-list"></div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-stack"></div>
+  <script src="/app.js?v=4"></script>
+</body>
+</html>
