@@ -901,41 +901,42 @@ function openPlayerDrawer(fid) {
 
   const photo = playerPhotoUrl(f.name);
   document.getElementById("playerModalBody").innerHTML = `
-    <div class="dialog-top" style="margin-bottom:16px">
+    <div class="dialog-top">
       <span class="mono-label">PLAYER PROFILE &mdash; #${pad2(f.id)}</span>
       <button type="button" class="close-btn" data-close="playerModal" aria-label="Close">&times;</button>
     </div>
-
-    <div class="dossier-banner">
-      <div class="card-club-stripe" style="background:${club.hex}"></div>
-      <div class="dossier-photo-head">
-        ${photo
-          ? `<img src="${photo}" alt="${escHtml(f.name)}" /><div class="dossier-photo-scrim" aria-hidden="true"></div>`
-          : `<div class="card-plate-fallback">${pad2(f.id)}</div>`}
-        <div class="dossier-photo-caption">
-          <span class="photo-pill" style="margin-bottom:7px;display:inline-block">${pos}</span>
-          <h2 id="playerModalTitle">${escHtml(f.name)}</h2>
-          <p>${escHtml(f.teamName)} &middot; ${escHtml(f.leagueName)}</p>
+    <div class="drawer-scroll-body">
+      <div class="dossier-banner">
+        <div class="card-club-stripe" style="background:${club.hex}"></div>
+        <div class="dossier-photo-head">
+          ${photo
+            ? `<img src="${photo}" alt="${escHtml(f.name)}" /><div class="dossier-photo-scrim" aria-hidden="true"></div>`
+            : `<div class="card-plate-fallback">${pad2(f.id)}</div>`}
+          <div class="dossier-photo-caption">
+            <span class="photo-pill" style="margin-bottom:7px;display:inline-block">${pos}</span>
+            <h2 id="playerModalTitle">${escHtml(f.name)}</h2>
+            <p>${escHtml(f.teamName)} &middot; ${escHtml(f.leagueName)}</p>
+          </div>
+        </div>
+        <div class="dossier-metrics">
+          <div class="dossier-metric"><small>Market Value</small><strong class="forest-text">$${fmt(f.price)}</strong></div>
+          <div class="dossier-metric"><small>Season Points</small><strong>${f.points} pts</strong></div>
         </div>
       </div>
-      <div class="dossier-metrics">
-        <div class="dossier-metric"><small>Market Value</small><strong class="forest-text">$${fmt(f.price)}</strong></div>
-        <div class="dossier-metric"><small>Season Points</small><strong>${f.points} pts</strong></div>
-      </div>
-    </div>
 
-    <div class="meter-list">
-      <div class="meter-row">
-        <small><span>Valuation relative to market peak</span><strong>${valPct}%</strong></small>
-        <div class="meter-track"><div class="meter-fill" style="width:${valPct}%"></div></div>
+      <div class="meter-list">
+        <div class="meter-row">
+          <small><span>Valuation relative to market peak</span><strong>${valPct}%</strong></small>
+          <div class="meter-track"><div class="meter-fill" style="width:${valPct}%"></div></div>
+        </div>
+        <div class="meter-row">
+          <small><span>Season scoring output</span><strong>${f.points} pts</strong></small>
+          <div class="meter-track"><div class="meter-fill" style="width:${ptsPct}%"></div></div>
+        </div>
       </div>
-      <div class="meter-row">
-        <small><span>Season scoring output</span><strong>${f.points} pts</strong></small>
-        <div class="meter-track"><div class="meter-fill" style="width:${ptsPct}%"></div></div>
-      </div>
-    </div>
 
-    ${actionHtml}
+      ${actionHtml}
+    </div>
   `;
 
   document.getElementById("playerModalBody").querySelector("[data-close='playerModal']").onclick = () => closeModal("playerModal");
@@ -957,7 +958,7 @@ function openPlayerDrawer(fid) {
     openReplaceModal(f.id);
   });
 
-  document.getElementById("playerModal").classList.remove("hidden");
+  openOverlay("playerModal");
 }
 
 /* ---------- PAGE 3: LINEUP (PHOTOGRAPHIC TURF PITCH) ---------- */
@@ -1275,7 +1276,7 @@ function openReplaceModal(oldId) {
     `Swapping out ${oldF.name} ($${fmt(oldF.price)}). Combined transfer budget: $${fmt(me.budget + oldF.price)}.`;
   document.getElementById("swapSearchInput").value = "";
   renderSwapOptionsList();
-  document.getElementById("replaceModal").classList.remove("hidden");
+  openOverlay("replaceModal");
 }
 
 /* ---------- PAGE 4: WHEEL (MATTE EDITORIAL WHEEL) ---------- */
@@ -1574,10 +1575,10 @@ function renderMatchScorers() {
 function openCmdModal() {
   document.getElementById("cmdSearchInput").value = "";
   renderCmdResults("");
-  document.getElementById("cmdResults").scrollTop = 0;
-  document.getElementById("cmdModal").classList.remove("hidden");
-  document.body.classList.add("cmd-open");
-  setTimeout(() => document.getElementById("cmdSearchInput").focus(), 40);
+  openOverlay("cmdModal");
+  if (window.innerWidth >= 768) {
+    setTimeout(() => document.getElementById("cmdSearchInput").focus(), 40);
+  }
 }
 
 function renderCmdResults(query) {
@@ -1650,7 +1651,7 @@ function renderCredsPopover() {
       openAuthModal("login");
       document.getElementById("authUsername").value = btn.dataset.fillUser;
       document.getElementById("authPassword").value = btn.dataset.fillPass;
-      document.getElementById("authSubmitBtn").focus();
+      if (window.innerWidth >= 768) document.getElementById("authSubmitBtn").focus();
     };
   });
 }
@@ -1666,9 +1667,216 @@ function toggleCredsPopover(forceOpen) {
 }
 
 /* ---------- ACCOUNT, AUTH & NAVIGATION ---------- */
+const OVERLAY_IDS = ["authModal", "replaceModal", "profileModal", "playerModal", "cmdModal"];
+const MOBILE_TOP_GAP = 12;
+let baseViewportWidth = window.innerWidth;
+let baseViewportHeight = Math.round(window.visualViewport ? window.visualViewport.height : window.innerHeight);
+let vvKeyboardOpen = false;
+let kbdDismissedWhileFocused = false;
+let modalFocusTimer = null;
+
+function isTextEntryField(el) {
+  if (!el) return false;
+  if (el.tagName === "TEXTAREA") return true;
+  if (el.tagName !== "INPUT") return false;
+  return !/^(button|submit|reset|checkbox|radio|range|color|file|hidden|image)$/i.test(el.type || "text");
+}
+
+function getModalCard(layer) {
+  return layer?.querySelector(".dialog-box, .drawer-panel") || null;
+}
+
+function syncViewportMetrics() {
+  const vv = window.visualViewport;
+  const curW = window.innerWidth;
+  const curH = Math.round(vv ? vv.height : window.innerHeight);
+  const curTop = Math.round(vv ? vv.offsetTop : 0);
+
+  if (Math.abs(curW - baseViewportWidth) > 40) {
+    baseViewportWidth = curW;
+    baseViewportHeight = curH;
+    vvKeyboardOpen = false;
+    kbdDismissedWhileFocused = false;
+  } else {
+    if (curH > baseViewportHeight) baseViewportHeight = curH;
+    const heightDrop = baseViewportHeight - curH;
+    if (heightDrop > 110) {
+      vvKeyboardOpen = true;
+      kbdDismissedWhileFocused = false;
+    } else if (vvKeyboardOpen && heightDrop <= 80) {
+      vvKeyboardOpen = false;
+      kbdDismissedWhileFocused = true;
+    }
+  }
+
+  return { width: curW, height: curH, offsetTop: curTop };
+}
+
+function isKeyboardActive(layer) {
+  if (vvKeyboardOpen) return true;
+  if (kbdDismissedWhileFocused) return false;
+  const activeEl = document.activeElement;
+  return Boolean(layer && activeEl && layer.contains(activeEl) && isTextEntryField(activeEl));
+}
+
+function getNaturalCardHeight(card) {
+  const container = card.querySelector("#playerModalBody") || card;
+  let total = Math.max(0, card.offsetHeight - card.clientHeight);
+  for (const child of container.children) {
+    const style = window.getComputedStyle(child);
+    if (style.display === "none") continue;
+    const isScrollable = child.classList.contains("dialog-body")
+      || child.classList.contains("cmd-list")
+      || child.classList.contains("swap-list")
+      || child.classList.contains("drawer-scroll-body");
+    if (isScrollable) {
+      total += child.scrollHeight + Math.max(0, child.offsetHeight - child.clientHeight);
+    } else {
+      total += child.offsetHeight;
+    }
+  }
+  return total > 0 ? Math.ceil(total) : card.offsetHeight;
+}
+
+function positionMobileModal(layer, immediate = false) {
+  if (!layer || layer.classList.contains("hidden") || layer.classList.contains("is-closing")) return;
+  const card = getModalCard(layer);
+  if (!card) return;
+
+  const vp = syncViewportMetrics();
+  if (vp.width >= 768) {
+    card.style.removeProperty("--modal-y");
+    card.style.removeProperty("--modal-max-h");
+    document.documentElement.style.removeProperty("--vvh");
+    document.documentElement.style.removeProperty("--vvt");
+    return;
+  }
+
+  document.documentElement.style.setProperty("--vvh", `${vp.height}px`);
+  document.documentElement.style.setProperty("--vvt", `${vp.offsetTop}px`);
+
+  const kbdOpen = isKeyboardActive(layer);
+  const compactViewport = vvKeyboardOpen || vp.height <= 560;
+  const maxH = compactViewport
+    ? Math.max(180, vp.height - MOBILE_TOP_GAP * 2)
+    : Math.min(Math.round(vp.height * 0.84), vp.height - MOBILE_TOP_GAP * 2);
+
+  if (immediate) card.style.transition = "none";
+  card.style.setProperty("--modal-max-h", `${maxH}px`);
+
+  const naturalH = getNaturalCardHeight(card);
+  const finalCardH = Math.min(naturalH || maxH, maxH);
+  const targetY = kbdOpen ? 0 : Math.max(0, Math.round((vp.height - MOBILE_TOP_GAP * 2 - finalCardH) / 2));
+  card.style.setProperty("--modal-y", `${targetY}px`);
+
+  if (immediate) {
+    void card.offsetHeight;
+    card.style.transition = "";
+  }
+}
+
+function positionAllOpenModals(immediate = false) {
+  syncViewportMetrics();
+  OVERLAY_IDS.forEach(id => positionMobileModal(document.getElementById(id), immediate));
+}
+
+function syncModalScrollLock() {
+  const anyOpen = OVERLAY_IDS.some(id => {
+    const el = document.getElementById(id);
+    return el && !el.classList.contains("hidden") && !el.classList.contains("is-closing");
+  });
+  document.documentElement.classList.toggle("modal-open", anyOpen);
+  document.body.classList.toggle("modal-open", anyOpen);
+}
+
+function openOverlay(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const card = getModalCard(el);
+  const wasHidden = el.classList.contains("hidden");
+  const wasClosing = el.classList.contains("is-closing");
+  const needsEnter = wasHidden || wasClosing || !el.classList.contains("is-open");
+
+  clearTimeout(el._closeTimer);
+  el._closeTimer = null;
+  if (el._closeEndHandler && card) {
+    card.removeEventListener("transitionend", el._closeEndHandler);
+    el._closeEndHandler = null;
+  }
+  if (el._openRaf) {
+    cancelAnimationFrame(el._openRaf);
+    el._openRaf = null;
+  }
+
+  kbdDismissedWhileFocused = false;
+  el.classList.remove("is-closing", "hidden");
+
+  if (wasHidden) {
+    el.querySelectorAll(".dialog-body, .cmd-list, .swap-list, .drawer-scroll-body").forEach(sc => { sc.scrollTop = 0; });
+    el.classList.remove("is-open");
+    positionMobileModal(el, true);
+    void el.offsetHeight;
+  } else {
+    positionMobileModal(el, false);
+  }
+
+  if (needsEnter) {
+    el._openRaf = requestAnimationFrame(() => {
+      el._openRaf = null;
+      if (el.classList.contains("hidden") || el.classList.contains("is-closing")) return;
+      el.classList.add("is-open");
+      syncModalScrollLock();
+    });
+  }
+  syncModalScrollLock();
+}
+
 function closeModal(id) {
-  document.getElementById(id)?.classList.add("hidden");
-  if (id === "cmdModal") document.body.classList.remove("cmd-open");
+  const el = document.getElementById(id);
+  if (!el || el.classList.contains("hidden") || el.classList.contains("is-closing")) return;
+
+  const card = getModalCard(el);
+  if (el._openRaf) {
+    cancelAnimationFrame(el._openRaf);
+    el._openRaf = null;
+  }
+  clearTimeout(el._closeTimer);
+  if (el._closeEndHandler && card) {
+    card.removeEventListener("transitionend", el._closeEndHandler);
+    el._closeEndHandler = null;
+  }
+
+  const activeEl = document.activeElement;
+  if (activeEl && el.contains(activeEl) && typeof activeEl.blur === "function") {
+    activeEl.blur();
+  }
+  clearTimeout(modalFocusTimer);
+
+  el.classList.remove("is-open");
+  el.classList.add("is-closing");
+  syncModalScrollLock();
+
+  const finishClose = () => {
+    clearTimeout(el._closeTimer);
+    el._closeTimer = null;
+    if (el._closeEndHandler && card) {
+      card.removeEventListener("transitionend", el._closeEndHandler);
+      el._closeEndHandler = null;
+    }
+    if (!el.classList.contains("is-closing")) return;
+    el.classList.add("hidden");
+    el.classList.remove("is-closing");
+    syncModalScrollLock();
+  };
+
+  el._closeTimer = setTimeout(finishClose, 280);
+  if (card) {
+    el._closeEndHandler = (e) => {
+      if (e.target !== card || e.propertyName !== "transform") return;
+      finishClose();
+    };
+    card.addEventListener("transitionend", el._closeEndHandler);
+  }
 }
 
 async function signOut() {
@@ -1769,7 +1977,12 @@ function openProfileModal(initialTab = "overview") {
         `}`;
 
       body.querySelectorAll("[data-acct-tab]").forEach(btn => {
-        btn.onclick = () => { tab = btn.dataset.acctTab; deleteOpen = false; renderBody(); };
+        btn.onclick = () => {
+          tab = btn.dataset.acctTab;
+          deleteOpen = false;
+          renderBody();
+          positionMobileModal(document.getElementById("profileModal"), false);
+        };
       });
       document.getElementById("profGoPitchBtn")?.addEventListener("click", () => { closeModal("profileModal"); switchPage("pitch"); });
       document.getElementById("profLogoutBtn")?.addEventListener("click", signOut);
@@ -1790,17 +2003,19 @@ function openProfileModal(initialTab = "overview") {
           await refreshState();
           tab = "overview";
           renderBody();
+          positionMobileModal(document.getElementById("profileModal"), false);
         }
       });
 
       document.getElementById("acctOpenDeleteBtn")?.addEventListener("click", () => {
         deleteOpen = true;
         renderBody();
-        setTimeout(() => document.getElementById("acctDeletePassword")?.focus(), 20);
+        positionMobileModal(document.getElementById("profileModal"), false);
       });
       document.getElementById("acctCancelDeleteBtn")?.addEventListener("click", () => {
         deleteOpen = false;
         renderBody();
+        positionMobileModal(document.getElementById("profileModal"), false);
       });
       document.getElementById("acctDeleteForm")?.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -1821,7 +2036,7 @@ function openProfileModal(initialTab = "overview") {
 
     renderBody();
   } else { openAuthModal("login"); return; }
-  document.getElementById("profileModal").classList.remove("hidden");
+  openOverlay("profileModal");
 }
 
 function openAuthModal(mode = "login") {
@@ -1832,8 +2047,10 @@ function openAuthModal(mode = "login") {
     ? "Enter your username and password to continue."
     : "Start with a $100,000 transfer budget and 1 free wheel spin.";
   document.getElementById("authSubmitBtn").textContent = mode === "login" ? "Sign in" : "Create account";
-  document.getElementById("authModal").classList.remove("hidden");
-  setTimeout(() => document.getElementById("authUsername").focus(), 40);
+  openOverlay("authModal");
+  if (window.innerWidth >= 768) {
+    setTimeout(() => document.getElementById("authUsername").focus(), 40);
+  }
 }
 
 async function performLogin(username, password) {
@@ -1870,7 +2087,33 @@ function switchAdminPane(pane) {
 document.addEventListener("DOMContentLoaded", () => {
   applyTheme(currentTheme);
 
-  window.addEventListener("resize", updateNavUnderline);
+  window.addEventListener("resize", () => { updateNavUnderline(); positionAllOpenModals(false); });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", () => positionAllOpenModals(false));
+    window.visualViewport.addEventListener("scroll", () => positionAllOpenModals(false));
+  }
+  OVERLAY_IDS.forEach(id => {
+    const layer = document.getElementById(id);
+    if (!layer) return;
+    layer.addEventListener("pointerdown", (e) => {
+      if (isTextEntryField(e.target)) {
+        clearTimeout(modalFocusTimer);
+        kbdDismissedWhileFocused = false;
+        positionMobileModal(layer, false);
+      }
+    });
+    layer.addEventListener("focusin", (e) => {
+      if (isTextEntryField(e.target)) {
+        clearTimeout(modalFocusTimer);
+        kbdDismissedWhileFocused = false;
+        positionMobileModal(layer, false);
+      }
+    });
+    layer.addEventListener("focusout", () => {
+      clearTimeout(modalFocusTimer);
+      modalFocusTimer = setTimeout(() => positionMobileModal(layer, false), 140);
+    });
+  });
   document.getElementById("themeToggleBtn").onclick = () => applyTheme(currentTheme === "light" ? "dark" : "light");
 
   document.addEventListener("click", (e) => {
@@ -1880,7 +2123,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("backToTopBtn").onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
   document.getElementById("openCmdBtn").onclick = openCmdModal;
-  document.getElementById("cmdSearchInput").oninput = (e) => renderCmdResults(e.target.value);
+  document.getElementById("cmdSearchInput").oninput = (e) => {
+    renderCmdResults(e.target.value);
+    positionMobileModal(document.getElementById("cmdModal"), false);
+  };
 
   document.getElementById("searchInput").oninput = renderMarket;
   document.getElementById("sortSelect").onchange = renderMarket;
@@ -1894,7 +2140,10 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.getElementById("rankingSearchInput").oninput = renderRankings;
-  document.getElementById("swapSearchInput").oninput = renderSwapOptionsList;
+  document.getElementById("swapSearchInput").oninput = () => {
+    renderSwapOptionsList();
+    positionMobileModal(document.getElementById("replaceModal"), false);
+  };
 
   document.getElementById("spinBtn").onclick = handleSpinClick;
   document.getElementById("wheelHubBtn").onclick = handleSpinClick;
