@@ -2810,6 +2810,15 @@ body.modal-open .pitch-floating-dock {
   }
   .free-inspector-bar { padding: 10px 12px; gap: 8px; }
   .free-inspector-actions .btn-sm { padding: 4px 8px; font-size: 0.74rem; }
+  .free-role-groups {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    overflow-x: visible;
+  }
+  .free-role-group { flex-wrap: wrap; }
+  .free-role-group-label { min-width: 34px; text-align: center; }
+  .role-pick-btn { padding: 5px 9px; }
 
   .pitch-field { height: 540px; }
   .field-lines { inset: 12px; }
