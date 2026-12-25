@@ -52,7 +52,7 @@ public class Main {
         if (GameData.ended) { System.out.println("Competition ended."); return; }
         System.out.print("Username: ");
         String u = cin.next();
-        if (u.equals("admin")) { System.out.println("Username already exists."); return; }
+        if (AdminAuth.isReservedUsername(u)) { System.out.println("Username already exists."); return; }
         for (int i = 0; i < GameData.players.size(); i++)
             if (GameData.players.get(i).username.equals(u)) { System.out.println("Username already exists."); return; }
 
@@ -82,7 +82,7 @@ public class Main {
         String u = cin.next();
         System.out.print("Admin pass: ");
         String p = cin.next();
-        if (!u.equals("admin") || !p.equals("admin123")) { System.out.println("Wrong admin login."); return; }
+        if (!AdminAuth.verify(u, p)) { System.out.println("Wrong admin login."); return; }
         Admin.adminMenu(cin);
     }
 }

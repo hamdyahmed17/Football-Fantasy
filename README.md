@@ -1,19 +1,15 @@
-# PITCH XI — Fantasy Football Arena
+# PITCH XI — Fantasy Football
 
-A Java-based Fantasy Football management game featuring both a **Terminal CLI Mode** and an interactive **Web UI Mode** powered by Java's built-in HTTP server (`com.sun.net.httpserver.HttpServer`) with zero external dependencies.
+A Java-based Fantasy Football management platform featuring both a **Terminal CLI Mode** and a responsive **Editorial Web UI Mode** powered by Java's built-in HTTP server (`com.sun.net.httpserver.HttpServer`) with zero external dependencies.
 
 ## Features
 
-- **Dual Interface**: Switch between a classic terminal menu (**CLI Mode**) and a modern browser interface (**Web UI Mode**).
-- **Transfer Market**: Browse, search, filter by league, and sort footballers; sign, sell, or swap players within your budget.
-- **Tactical Pitch (Web UI)**: Arrange your starting lineup across 4 formations (`2-1-1`, `1-2-1`, `1-1-2`, `2-0-2`) with auto-arrange and drag-and-drop / click-to-swap positioning.
+- **Dual Interface**: Switch between a classic terminal menu (**CLI Mode**) and a full-width, responsive multi-page web application (**Web UI Mode**) tailored for phones, tablets, laptops, and large desktop monitors, with **Light & Matte Dark** theme switching.
+- **Overview Hub & Quick Search**: Live season telemetry, top valuations index, championship race preview, and instant `/` or `Ctrl+K` search across footballers, clubs, and pages.
+- **Transfer Market & Player Profiles**: Browse real player portraits in **Cards** or **Table** view; search, filter by league or position (`FWD`, `MID`, `DEF`, `GK`), sort by value/points/name, and open the slide-over **Player Profile Drawer** to sign, sell, or swap footballers within your budget.
+- **Tactical Lineup Pitch**: Photographic stadium grass pitch with circular player portrait medallions across 4 formations (`2-1-1`, `1-2-1`, `1-1-2`, `2-0-2`), natural-position auto-arrange, and drag-and-drop or tap-to-swap bench management.
 - **Lucky Wheel**: Spin to win bonus budget (`+$3K` to `+$15K` jackpot) or bonus points (`+5` / `+10`), or risk a `-$2K` tax. Every manager starts with 1 free spin and earns `+1` spin after each league matchday.
-- **Leaderboard & Competition End**: Live rankings for all qualified managers (minimum 5 footballers), Top 3 podium, and final Prize Winner announcement when the admin closes the season.
-- **Admin Studio**:
-  - Create leagues, clubs, and footballers.
-  - Rename/update or remove clubs and footballers (automatically refunds owners).
-  - Simulate league matchdays by entering goal scorers.
-  - Finalize the competition and lock further changes.
+- **Standings & Competition End**: Live searchable rankings for all qualified managers (minimum 5 footballers), Top 3 podium, and final Champion announcement when the season closes.
 
 ## Project Structure
 
@@ -21,20 +17,20 @@ A Java-based Fantasy Football management game featuring both a **Terminal CLI Mo
 .
 ├── src/
 │   ├── Main.java          # Entry point & mode selection (CLI / Web UI)
-│   ├── WebServer.java     # Built-in HTTP server & JSON REST API
-│   ├── GameData.java      # In-memory data store (LinkedLists) & sample dataset
+│   ├── WebServer.java     # Built-in HTTP server, static assets & REST API
+│   ├── GameData.java      # In-memory data store (LinkedLists) & preloaded leagues/players
 │   ├── League.java        # League model
 │   ├── Team.java          # Club/Team model
 │   ├── Footballer.java    # Footballer model (price & points)
 │   ├── Player.java        # Fantasy manager model & CLI player menu
-│   ├── Admin.java         # Admin CRUD operations & CLI admin menu
 │   ├── Competition.java   # Matchday simulation, scoring & leaderboard sorting
 │   └── LuckyWheel.java    # Bonus wheel logic & prize definitions
 ├── web/
-│   ├── index.html         # Web UI layout
-│   ├── style.css          # Dark-theme arena styling
-│   └── app.js             # Frontend state, pitch tactics, canvas wheel & API client
-├── .gitignore             # Excludes compiled classes, build output, and IDE files
+│   ├── index.html         # Multi-page editorial Web UI layout
+│   ├── style.css          # Full-width responsive Swiss editorial styles (Light & Dark)
+│   ├── app.js             # Frontend state, player profiles, pitch tactics, wheel & API client
+│   └── assets/            # Editorial stadium hero, aerial pitch turf & real player portraits
+├── .gitignore             # Excludes compiled classes, build output & IDE files
 └── README.md
 ```
 
@@ -68,13 +64,6 @@ When prompted, choose:
 | No Goals in Matchday | `-$1,000` market value (minimum `$1,000`) |
 | Matchday Spin Reward | `+1` Lucky Wheel spin for every manager |
 
-## Demo Accounts
+## Getting Started
 
-The application preloads **2 leagues** (Premier League, La Liga), **4 clubs** (Liverpool, Man City, Real Madrid, Barcelona), **12 footballers**, and the following accounts:
-
-| Role | Username | Password |
-| :--- | :--- | :--- |
-| Admin | `admin` | `admin123` |
-| Player | `hamdy` | `111` |
-| Player | `omar` | `222` |
-| Player | `ahmed` | `333` |
+The application preloads **7 major leagues** (Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Saudi Pro League, MLS), **14 clubs**, and **42 footballers** with real portraits. Click **Sign in** &rarr; **Register** to create your manager account and start with a `$100,000` transfer budget and 1 free Lucky Wheel spin.

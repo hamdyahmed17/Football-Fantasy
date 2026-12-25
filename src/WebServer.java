@@ -79,6 +79,22 @@ public class WebServer {
         server.createContext("/", ex -> serveFile(ex, "web/index.html", "text/html; charset=UTF-8"));
         server.createContext("/style.css", ex -> serveFile(ex, "web/style.css", "text/css; charset=UTF-8"));
         server.createContext("/app.js", ex -> serveFile(ex, "web/app.js", "application/javascript; charset=UTF-8"));
+        server.createContext("/assets/", ex -> {
+            String reqPath = ex.getRequestURI().getPath();
+            String fileName = reqPath.substring("/assets/".length());
+            if (fileName.isEmpty() || fileName.contains("..") || fileName.contains("/") || fileName.contains("\\")) {
+                ex.sendResponseHeaders(400, -1);
+                ex.close();
+                return;
+            }
+            String lower = fileName.toLowerCase();
+            String mime = lower.endsWith(".png") ? "image/png"
+                    : (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) ? "image/jpeg"
+                    : lower.endsWith(".webp") ? "image/webp"
+                    : lower.endsWith(".svg") ? "image/svg+xml"
+                    : "application/octet-stream";
+            serveFile(ex, "web/assets/" + fileName, mime);
+        });
 
         server.createContext("/api/state", ex -> {
             synchronized (LOCK) { sendJson(ex, 200, buildStateJson()); }
@@ -93,7 +109,7 @@ public class WebServer {
                 if (u.isEmpty() || pw.isEmpty() || u.contains(" ") || pw.contains(" ")) {
                     sendMsg(ex, false, "Username & password required (no spaces)."); return;
                 }
-                if (u.equals("admin")) { sendMsg(ex, false, "Username already exists."); return; }
+                if (AdminAuth.isReservedUsername(u)) { sendMsg(ex, false, "Username already exists."); return; }
                 for (int i = 0; i < GameData.players.size(); i++)
                     if (GameData.players.get(i).username.equals(u)) { sendMsg(ex, false, "Username already exists."); return; }
 
@@ -108,7 +124,10 @@ public class WebServer {
             synchronized (LOCK) {
                 String u = p.getOrDefault("username", "").trim();
                 String pw = p.getOrDefault("password", "").trim();
-                if (u.equals("admin") && pw.equals("admin123")) {
+                if (AdminAuth.verify(u, pw)) {
+                    String token = AdminAuth.issueToken();
+                    ex.getResponseHeaders().add("Set-Cookie",
+                            "pitchxi_admin=" + token + "; Path=/; HttpOnly; SameSite=Strict");
                     sendJson(ex, 200, "{\"ok\":true,\"role\":\"admin\",\"message\":\"Welcome Admin!\"}");
                     return;
                 }
@@ -120,6 +139,16 @@ public class WebServer {
                     }
                 }
                 sendMsg(ex, false, "Wrong username or password.");
+            }
+        });
+
+        server.createContext("/api/logout", ex -> {
+            synchronized (LOCK) {
+                String token = extractAdminToken(ex);
+                AdminAuth.revokeToken(token);
+                ex.getResponseHeaders().add("Set-Cookie",
+                        "pitchxi_admin=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict");
+                sendMsg(ex, true, "Signed out.");
             }
         });
 
@@ -182,6 +211,7 @@ public class WebServer {
         });
 
         server.createContext("/api/admin/league/add", ex -> {
+            if (!requireAdmin(ex)) return;
             Map<String, String> p = readForm(ex);
             synchronized (LOCK) {
                 if (GameData.ended) { sendMsg(ex, false, "Competition ended."); return; }
@@ -194,6 +224,7 @@ public class WebServer {
         });
 
         server.createContext("/api/admin/team/add", ex -> {
+            if (!requireAdmin(ex)) return;
             Map<String, String> p = readForm(ex);
             synchronized (LOCK) {
                 if (GameData.ended) { sendMsg(ex, false, "Competition ended."); return; }
@@ -206,6 +237,7 @@ public class WebServer {
         });
 
         server.createContext("/api/admin/team/update", ex -> {
+            if (!requireAdmin(ex)) return;
             Map<String, String> p = readForm(ex);
             synchronized (LOCK) {
                 if (GameData.ended) { sendMsg(ex, false, "Competition ended."); return; }
@@ -219,6 +251,7 @@ public class WebServer {
         });
 
         server.createContext("/api/admin/team/delete", ex -> {
+            if (!requireAdmin(ex)) return;
             Map<String, String> p = readForm(ex);
             synchronized (LOCK) {
                 if (GameData.ended) { sendMsg(ex, false, "Competition ended."); return; }
@@ -230,6 +263,7 @@ public class WebServer {
         });
 
         server.createContext("/api/admin/footballer/add", ex -> {
+            if (!requireAdmin(ex)) return;
             Map<String, String> p = readForm(ex);
             synchronized (LOCK) {
                 if (GameData.ended) { sendMsg(ex, false, "Competition ended."); return; }
@@ -244,6 +278,7 @@ public class WebServer {
         });
 
         server.createContext("/api/admin/footballer/update", ex -> {
+            if (!requireAdmin(ex)) return;
             Map<String, String> p = readForm(ex);
             synchronized (LOCK) {
                 if (GameData.ended) { sendMsg(ex, false, "Competition ended."); return; }
@@ -259,6 +294,7 @@ public class WebServer {
         });
 
         server.createContext("/api/admin/footballer/delete", ex -> {
+            if (!requireAdmin(ex)) return;
             Map<String, String> p = readForm(ex);
             synchronized (LOCK) {
                 if (GameData.ended) { sendMsg(ex, false, "Competition ended."); return; }
@@ -270,6 +306,7 @@ public class WebServer {
         });
 
         server.createContext("/api/admin/match/play", ex -> {
+            if (!requireAdmin(ex)) return;
             Map<String, String> p = readForm(ex);
             synchronized (LOCK) {
                 if (GameData.ended) { sendMsg(ex, false, "Competition ended."); return; }
@@ -299,11 +336,36 @@ public class WebServer {
         });
 
         server.createContext("/api/admin/end", ex -> {
+            if (!requireAdmin(ex)) return;
             synchronized (LOCK) {
                 Competition.endCompetition();
                 sendMsg(ex, true, "Competition ended! Top 3 & Prize Winner finalized.");
             }
         });
+    }
+
+    private static boolean requireAdmin(HttpExchange ex) throws IOException {
+        String token = extractAdminToken(ex);
+        if (!AdminAuth.isValidToken(token)) {
+            sendJson(ex, 401, "{\"ok\":false,\"message\":\"Unauthorized: Admin sign-in required.\"}");
+            return false;
+        }
+        return true;
+    }
+
+    private static String extractAdminToken(HttpExchange ex) {
+        String headerToken = ex.getRequestHeaders().getFirst("X-Admin-Token");
+        if (headerToken != null && !headerToken.trim().isEmpty()) return headerToken.trim();
+        String cookieHeader = ex.getRequestHeaders().getFirst("Cookie");
+        if (cookieHeader != null) {
+            for (String part : cookieHeader.split(";")) {
+                String trimmed = part.trim();
+                if (trimmed.startsWith("pitchxi_admin=")) {
+                    return trimmed.substring("pitchxi_admin=".length()).trim();
+                }
+            }
+        }
+        return null;
     }
 
     private static Player findPlayer(int id) {

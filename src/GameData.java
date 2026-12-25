@@ -55,35 +55,55 @@ public class GameData {
     public static void loadSampleData() {
         League l1 = new League(nextLeagueId++, "Premier League");
         League l2 = new League(nextLeagueId++, "La Liga");
+        League l3 = new League(nextLeagueId++, "Serie A");
+        League l4 = new League(nextLeagueId++, "Bundesliga");
+        League l5 = new League(nextLeagueId++, "Ligue 1");
+        League l6 = new League(nextLeagueId++, "Saudi Pro League");
+        League l7 = new League(nextLeagueId++, "MLS");
         leagues.addLast(l1);
         leagues.addLast(l2);
+        leagues.addLast(l3);
+        leagues.addLast(l4);
+        leagues.addLast(l5);
+        leagues.addLast(l6);
+        leagues.addLast(l7);
 
         Team t1 = addTeamInternal("Liverpool", l1);
         Team t2 = addTeamInternal("Man City", l1);
         Team t3 = addTeamInternal("Real Madrid", l2);
         Team t4 = addTeamInternal("Barcelona", l2);
+        Team t5 = addTeamInternal("Arsenal", l1);
+        Team t6 = addTeamInternal("Atletico Madrid", l2);
+        Team t7 = addTeamInternal("Inter Milan", l3);
+        Team t8 = addTeamInternal("AC Milan", l3);
+        Team t9 = addTeamInternal("Bayern Munich", l4);
+        Team t10 = addTeamInternal("Bayer Leverkusen", l4);
+        Team t11 = addTeamInternal("PSG", l5);
+        Team t12 = addTeamInternal("Marseille", l5);
+        Team t13 = addTeamInternal("Al-Nassr", l6);
+        Team t14 = addTeamInternal("Inter Miami", l7);
 
-        Footballer[] f = {
-            addFootballerInternal("Salah", t1, 22000), addFootballerInternal("Van Dijk", t1, 18000), addFootballerInternal("Alisson", t1, 15000),
-            addFootballerInternal("Haaland", t2, 24000), addFootballerInternal("Foden", t2, 19000), addFootballerInternal("Ederson", t2, 15000),
-            addFootballerInternal("Mbappe", t3, 24000), addFootballerInternal("Bellingham", t3, 21000), addFootballerInternal("Courtois", t3, 16000),
-            addFootballerInternal("Yamal", t4, 21000), addFootballerInternal("Pedri", t4, 18000), addFootballerInternal("Kounde", t4, 15000)
-        };
-
-        Player p1 = new Player(nextPlayerId++, "hamdy", "111");
-        Player p2 = new Player(nextPlayerId++, "omar", "222");
-        Player p3 = new Player(nextPlayerId++, "ahmed", "333");
-        players.addLast(p1);
-        players.addLast(p2);
-        players.addLast(p3);
-
-        Footballer[] s1 = {f[0], f[1], f[2], f[4], f[11]};
-        Footballer[] s2 = {f[3], f[5], f[7], f[10], f[2]};
-        Footballer[] s3 = {f[6], f[8], f[9], f[1], f[5]};
-        for (int i = 0; i < 5; i++) {
-            p1.myTeam.addLast(s1[i]); p1.budget -= s1[i].price;
-            p2.myTeam.addLast(s2[i]); p2.budget -= s2[i].price;
-            p3.myTeam.addLast(s3[i]); p3.budget -= s3[i].price;
-        }
+        // Premier League
+        addFootballerInternal("Salah", t1, 22000); addFootballerInternal("Van Dijk", t1, 18000); addFootballerInternal("Alisson", t1, 15000);
+        addFootballerInternal("Haaland", t2, 24000); addFootballerInternal("Foden", t2, 19000); addFootballerInternal("Ederson", t2, 15000);
+        // La Liga
+        addFootballerInternal("Mbappe", t3, 24000); addFootballerInternal("Bellingham", t3, 21000); addFootballerInternal("Courtois", t3, 16000);
+        addFootballerInternal("Yamal", t4, 21000); addFootballerInternal("Pedri", t4, 18000); addFootballerInternal("Kounde", t4, 15000);
+        // Premier League & La Liga expansions
+        addFootballerInternal("Saka", t5, 22000); addFootballerInternal("Odegaard", t5, 20000); addFootballerInternal("Saliba", t5, 19000);
+        addFootballerInternal("Griezmann", t6, 19000); addFootballerInternal("Alvarez", t6, 20000); addFootballerInternal("Oblak", t6, 16000);
+        // Serie A
+        addFootballerInternal("Lautaro", t7, 22000); addFootballerInternal("Barella", t7, 19000); addFootballerInternal("Bastoni", t7, 17000);
+        addFootballerInternal("Leao", t8, 20000); addFootballerInternal("Pulisic", t8, 18000); addFootballerInternal("Maignan", t8, 16000);
+        // Bundesliga
+        addFootballerInternal("Kane", t9, 23000); addFootballerInternal("Musiala", t9, 21000); addFootballerInternal("Neuer", t9, 15000);
+        addFootballerInternal("Wirtz", t10, 21000); addFootballerInternal("Xhaka", t10, 17000); addFootballerInternal("Tah", t10, 16000);
+        // Ligue 1
+        addFootballerInternal("Dembele", t11, 21000); addFootballerInternal("Hakimi", t11, 18000); addFootballerInternal("Donnarumma", t11, 16000);
+        addFootballerInternal("Rabiot", t12, 16000); addFootballerInternal("Hojbjerg", t12, 15000); addFootballerInternal("Rulli", t12, 14000);
+        // Saudi Pro League
+        addFootballerInternal("Ronaldo", t13, 22000); addFootballerInternal("Mane", t13, 17000); addFootballerInternal("Laporte", t13, 16000);
+        // MLS
+        addFootballerInternal("Messi", t14, 23000); addFootballerInternal("Suarez", t14, 17000); addFootballerInternal("Busquets", t14, 15000);
     }
 }
