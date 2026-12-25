@@ -78,6 +78,7 @@ public class WebServer {
     private static void registerRoutes(HttpServer server) {
         server.createContext("/", ex -> serveFile(ex, "web/index.html", "text/html; charset=UTF-8"));
         server.createContext("/style.css", ex -> serveFile(ex, "web/style.css", "text/css; charset=UTF-8"));
+        server.createContext("/engine.js", ex -> serveFile(ex, "web/engine.js", "application/javascript; charset=UTF-8"));
         server.createContext("/app.js", ex -> serveFile(ex, "web/app.js", "application/javascript; charset=UTF-8"));
         server.createContext("/assets/", ex -> {
             String reqPath = ex.getRequestURI().getPath();

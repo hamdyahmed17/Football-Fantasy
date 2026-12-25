@@ -14,6 +14,9 @@ public class AdminAuth {
     private static final long TOKEN_TTL_MS = 12L * 60L * 60L * 1000L; // 12 hours
     private static final Map<String, Long> ACTIVE_TOKENS = new HashMap<>();
 
+    private static final String DEFAULT_ADMIN_USER = "Admin";
+    private static final String DEFAULT_ADMIN_PASS = "Admin123";
+
     private static String adminUser;
     private static String adminPass;
     private static boolean loaded = false;
@@ -25,8 +28,8 @@ public class AdminAuth {
         Map<String, String> envFile = readDotEnv();
         String u = firstNonEmpty(System.getenv("PITCHXI_ADMIN_USER"), envFile.get("PITCHXI_ADMIN_USER"));
         String p = firstNonEmpty(System.getenv("PITCHXI_ADMIN_PASS"), envFile.get("PITCHXI_ADMIN_PASS"));
-        adminUser = (u == null || u.isEmpty()) ? null : u;
-        adminPass = (p == null || p.isEmpty()) ? null : p;
+        adminUser = (u == null || u.isEmpty()) ? DEFAULT_ADMIN_USER : u;
+        adminPass = (p == null || p.isEmpty()) ? DEFAULT_ADMIN_PASS : p;
     }
 
     public static boolean verify(String username, String password) {

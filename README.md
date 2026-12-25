@@ -18,6 +18,8 @@ A Java-based Fantasy Football management platform featuring both a **Terminal CL
 ├── src/
 │   ├── Main.java          # Entry point & mode selection (CLI / Web UI)
 │   ├── WebServer.java     # Built-in HTTP server, static assets & REST API
+│   ├── AdminAuth.java     # Admin authentication & session token manager
+│   ├── Admin.java         # CLI admin management operations
 │   ├── GameData.java      # In-memory data store (LinkedLists) & preloaded leagues/players
 │   ├── League.java        # League model
 │   ├── Team.java          # Club/Team model
@@ -28,6 +30,7 @@ A Java-based Fantasy Football management platform featuring both a **Terminal CL
 ├── web/
 │   ├── index.html         # Multi-page editorial Web UI layout
 │   ├── style.css          # Full-width responsive Swiss editorial styles (Light & Dark)
+│   ├── engine.js          # Client-side game engine for full GitHub Pages interactivity
 │   ├── app.js             # Frontend state, player profiles, pitch tactics, wheel & API client
 │   └── assets/            # Editorial stadium hero, aerial pitch turf & real player portraits
 ├── .gitignore             # Excludes compiled classes, build output & IDE files
@@ -66,4 +69,4 @@ When prompted, choose:
 
 ## Getting Started
 
-The application preloads **7 major leagues** (Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Saudi Pro League, MLS), **14 clubs**, and **42 footballers** with real portraits. Click **Sign in** &rarr; **Register** to create your manager account and start with a `$100,000` transfer budget and 1 free Lucky Wheel spin.
+The application preloads **7 major leagues** (Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Saudi Pro League, MLS), **14 clubs**, **42 footballers** with real portraits, **4 demo manager accounts** (`Hamdy`, `Eljaghawy`, `Ahmed`, `Omar` — password `1234`), and the **Admin Studio** account (`Admin` / `Admin123`). Click the **`i`** info button next to **Sign in** to view or pre-fill any demo account, or click **Sign in** &rarr; **Register** to create your own manager account with a `$100,000` transfer budget and 1 free Lucky Wheel spin.

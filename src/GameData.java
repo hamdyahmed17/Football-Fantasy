@@ -105,5 +105,37 @@ public class GameData {
         addFootballerInternal("Ronaldo", t13, 22000); addFootballerInternal("Mane", t13, 17000); addFootballerInternal("Laporte", t13, 16000);
         // MLS
         addFootballerInternal("Messi", t14, 23000); addFootballerInternal("Suarez", t14, 17000); addFootballerInternal("Busquets", t14, 15000);
+
+        // Demo season scoring baseline
+        findFootballer(1).points = 15;   // Salah
+        findFootballer(4).points = 15;   // Haaland
+        findFootballer(7).points = 10;   // Mbappe
+        findFootballer(8).points = 10;   // Bellingham
+        findFootballer(11).points = 5;   // Pedri
+        findFootballer(23).points = 5;   // Pulisic
+        findFootballer(25).points = 5;   // Kane
+        findFootballer(26).points = 5;   // Musiala
+        findFootballer(28).points = 5;   // Wirtz
+        findFootballer(32).points = 5;   // Hakimi
+        findFootballer(40).points = 10;  // Messi
+
+        // Preloaded demo manager accounts (password: 1234)
+        seedDemoManager("Hamdy", "1234", new int[]{1, 8, 2, 32, 3});
+        seedDemoManager("Eljaghawy", "1234", new int[]{4, 26, 23, 21, 33});
+        seedDemoManager("Ahmed", "1234", new int[]{7, 28, 11, 39, 9});
+        seedDemoManager("Omar", "1234", new int[]{40, 25, 29, 30, 27});
+    }
+
+    private static void seedDemoManager(String username, String password, int[] footballerIds) {
+        Player p = new Player(nextPlayerId++, username, password);
+        for (int fid : footballerIds) {
+            Footballer f = findFootballer(fid);
+            if (f != null && p.budget >= f.price) {
+                p.budget -= f.price;
+                p.myTeam.addLast(f);
+                p.points += f.points;
+            }
+        }
+        players.addLast(p);
     }
 }

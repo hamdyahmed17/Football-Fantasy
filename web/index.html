@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=11" />
 </head>
 <body>
   <!-- EDITORIAL MASTHEAD HEADER -->
@@ -35,7 +35,7 @@
           <span id="topSpinBadge" class="count-tag accent hidden">0</span>
         </button>
         <button type="button" class="nav-link" data-page="rankings">Standings</button>
-        <button type="button" class="nav-link hidden" id="navAdminBtn" data-page="admin">Admin</button>
+        <button type="button" class="nav-link" data-page="admin">Admin</button>
       </nav>
 
       <div class="masthead-right">
@@ -50,9 +50,36 @@
           <svg class="icon-sun hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
         </button>
 
-        <button type="button" class="tool-btn icon-only mobile-admin-shortcut hidden" id="mobileAdminBtn" data-page="admin" title="Admin Studio" aria-label="Admin Studio">
+        <button type="button" class="tool-btn icon-only mobile-admin-shortcut" data-page="admin" title="Admin Studio" aria-label="Admin Studio">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         </button>
+
+        <div class="creds-wrap" id="credsPopoverWrap">
+          <button type="button" class="tool-btn icon-only creds-trigger" id="credsInfoBtn" title="Demo &amp; Admin credentials" aria-label="Demo and Admin credentials" aria-haspopup="true" aria-expanded="false">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="7.6" r="0.8" fill="currentColor" stroke="none"/></svg>
+          </button>
+          <div class="creds-popover hidden" id="credsPopover" role="dialog" aria-label="Demo and Admin credentials">
+            <div class="creds-pop-head">
+              <div>
+                <span class="mono-label">ACCESS DIRECTORY</span>
+                <h4>Demo &amp; admin logins</h4>
+              </div>
+              <button type="button" class="close-btn sm" id="credsCloseBtn" aria-label="Close">&times;</button>
+            </div>
+            <div class="creds-tabs" role="tablist">
+              <button type="button" class="creds-tab active" data-creds-tab="admin" role="tab" aria-selected="true">Admin</button>
+              <button type="button" class="creds-tab" data-creds-tab="managers" role="tab" aria-selected="false">Managers</button>
+            </div>
+            <div class="creds-table-head">
+              <span>Username</span>
+              <span>Password</span>
+            </div>
+            <div id="credsList" class="creds-list"></div>
+            <div class="creds-pop-foot">
+              <span>Select any account to pre-fill Sign in</span>
+            </div>
+          </div>
+        </div>
 
         <div id="topAuthSlot" class="auth-slot"></div>
       </div>
@@ -406,6 +433,23 @@
           <div id="adminHeaderStatus"></div>
         </header>
 
+        <div id="adminLoginGate" class="surface-box admin-gate-box">
+          <span class="mono-pill">OPERATOR ACCESS</span>
+          <h2 style="margin-top:12px">Sign in to Admin studio</h2>
+          <p class="body-muted" style="margin:6px 0 20px">Simulate league matchdays, manage leagues, clubs, and footballers, or finalize the championship.</p>
+          <form id="adminGateForm" class="form-stack">
+            <label class="field">
+              <span>Admin username</span>
+              <input id="adminGateUser" class="input-ctrl" placeholder="Admin" autocomplete="username" required />
+            </label>
+            <label class="field">
+              <span>Password</span>
+              <input id="adminGatePass" type="password" class="input-ctrl" placeholder="Password" autocomplete="current-password" required />
+            </label>
+            <button type="submit" class="btn btn-ink full-w">Sign in as Admin</button>
+          </form>
+        </div>
+
         <div id="adminDashboard" class="hidden">
           <div class="subtabs" role="tablist">
             <button type="button" class="subtab active" data-admin-pane="matchday">Matchday simulator</button>
@@ -560,6 +604,7 @@
           <h5>Competition</h5>
           <button type="button" data-page="wheel">Lucky wheel</button>
           <button type="button" data-page="rankings">Standings</button>
+          <button type="button" data-page="admin">Admin studio</button>
         </div>
         <div class="footer-col">
           <h5>Rules</h5>
@@ -679,6 +724,7 @@
   </div>
 
   <div id="toastContainer" class="toast-stack" aria-live="polite"></div>
-  <script src="app.js?v=9"></script>
+  <script src="engine.js?v=11"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

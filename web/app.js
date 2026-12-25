@@ -221,132 +221,39 @@ function playWinChime(isPositive) {
   });
 }
 
-/* ---------- FALLBACK DISPLAY DATA (FOR STATIC UI PREVIEW WHEN NO SERVER IS RUNNING) ---------- */
-const PREVIEW_STATE = {
-  ended: false,
-  leagues: [
-    {
-      id: 1, name: "Premier League",
-      teams: [
-        { id: 1, name: "Liverpool", leagueId: 1, footballers: [
-          { id: 1, name: "Salah", teamId: 1, teamName: "Liverpool", price: 22000, points: 0 },
-          { id: 2, name: "Van Dijk", teamId: 1, teamName: "Liverpool", price: 18000, points: 0 },
-          { id: 3, name: "Alisson", teamId: 1, teamName: "Liverpool", price: 15000, points: 0 }
-        ]},
-        { id: 2, name: "Man City", leagueId: 1, footballers: [
-          { id: 4, name: "Haaland", teamId: 2, teamName: "Man City", price: 24000, points: 0 },
-          { id: 5, name: "Foden", teamId: 2, teamName: "Man City", price: 19000, points: 0 },
-          { id: 6, name: "Ederson", teamId: 2, teamName: "Man City", price: 15000, points: 0 }
-        ]},
-        { id: 5, name: "Arsenal", leagueId: 1, footballers: [
-          { id: 13, name: "Saka", teamId: 5, teamName: "Arsenal", price: 22000, points: 0 },
-          { id: 14, name: "Odegaard", teamId: 5, teamName: "Arsenal", price: 20000, points: 0 },
-          { id: 15, name: "Saliba", teamId: 5, teamName: "Arsenal", price: 19000, points: 0 }
-        ]}
-      ]
-    },
-    {
-      id: 2, name: "La Liga",
-      teams: [
-        { id: 3, name: "Real Madrid", leagueId: 2, footballers: [
-          { id: 7, name: "Mbappe", teamId: 3, teamName: "Real Madrid", price: 24000, points: 0 },
-          { id: 8, name: "Bellingham", teamId: 3, teamName: "Real Madrid", price: 21000, points: 0 },
-          { id: 9, name: "Courtois", teamId: 3, teamName: "Real Madrid", price: 16000, points: 0 }
-        ]},
-        { id: 4, name: "Barcelona", leagueId: 2, footballers: [
-          { id: 10, name: "Yamal", teamId: 4, teamName: "Barcelona", price: 21000, points: 0 },
-          { id: 11, name: "Pedri", teamId: 4, teamName: "Barcelona", price: 18000, points: 0 },
-          { id: 12, name: "Kounde", teamId: 4, teamName: "Barcelona", price: 15000, points: 0 }
-        ]},
-        { id: 6, name: "Atletico Madrid", leagueId: 2, footballers: [
-          { id: 16, name: "Griezmann", teamId: 6, teamName: "Atletico Madrid", price: 19000, points: 0 },
-          { id: 17, name: "Alvarez", teamId: 6, teamName: "Atletico Madrid", price: 20000, points: 0 },
-          { id: 18, name: "Oblak", teamId: 6, teamName: "Atletico Madrid", price: 16000, points: 0 }
-        ]}
-      ]
-    },
-    {
-      id: 3, name: "Serie A",
-      teams: [
-        { id: 7, name: "Inter Milan", leagueId: 3, footballers: [
-          { id: 19, name: "Lautaro", teamId: 7, teamName: "Inter Milan", price: 22000, points: 0 },
-          { id: 20, name: "Barella", teamId: 7, teamName: "Inter Milan", price: 19000, points: 0 },
-          { id: 21, name: "Bastoni", teamId: 7, teamName: "Inter Milan", price: 17000, points: 0 }
-        ]},
-        { id: 8, name: "AC Milan", leagueId: 3, footballers: [
-          { id: 22, name: "Leao", teamId: 8, teamName: "AC Milan", price: 20000, points: 0 },
-          { id: 23, name: "Pulisic", teamId: 8, teamName: "AC Milan", price: 18000, points: 0 },
-          { id: 24, name: "Maignan", teamId: 8, teamName: "AC Milan", price: 16000, points: 0 }
-        ]}
-      ]
-    },
-    {
-      id: 4, name: "Bundesliga",
-      teams: [
-        { id: 9, name: "Bayern Munich", leagueId: 4, footballers: [
-          { id: 25, name: "Kane", teamId: 9, teamName: "Bayern Munich", price: 23000, points: 0 },
-          { id: 26, name: "Musiala", teamId: 9, teamName: "Bayern Munich", price: 21000, points: 0 },
-          { id: 27, name: "Neuer", teamId: 9, teamName: "Bayern Munich", price: 15000, points: 0 }
-        ]},
-        { id: 10, name: "Bayer Leverkusen", leagueId: 4, footballers: [
-          { id: 28, name: "Wirtz", teamId: 10, teamName: "Bayer Leverkusen", price: 21000, points: 0 },
-          { id: 29, name: "Xhaka", teamId: 10, teamName: "Bayer Leverkusen", price: 17000, points: 0 },
-          { id: 30, name: "Tah", teamId: 10, teamName: "Bayer Leverkusen", price: 16000, points: 0 }
-        ]}
-      ]
-    },
-    {
-      id: 5, name: "Ligue 1",
-      teams: [
-        { id: 11, name: "PSG", leagueId: 5, footballers: [
-          { id: 31, name: "Dembele", teamId: 11, teamName: "PSG", price: 21000, points: 0 },
-          { id: 32, name: "Hakimi", teamId: 11, teamName: "PSG", price: 18000, points: 0 },
-          { id: 33, name: "Donnarumma", teamId: 11, teamName: "PSG", price: 16000, points: 0 }
-        ]},
-        { id: 12, name: "Marseille", leagueId: 5, footballers: [
-          { id: 34, name: "Rabiot", teamId: 12, teamName: "Marseille", price: 16000, points: 0 },
-          { id: 35, name: "Hojbjerg", teamId: 12, teamName: "Marseille", price: 15000, points: 0 },
-          { id: 36, name: "Rulli", teamId: 12, teamName: "Marseille", price: 14000, points: 0 }
-        ]}
-      ]
-    },
-    {
-      id: 6, name: "Saudi Pro League",
-      teams: [
-        { id: 13, name: "Al-Nassr", leagueId: 6, footballers: [
-          { id: 37, name: "Ronaldo", teamId: 13, teamName: "Al-Nassr", price: 22000, points: 0 },
-          { id: 38, name: "Mane", teamId: 13, teamName: "Al-Nassr", price: 17000, points: 0 },
-          { id: 39, name: "Laporte", teamId: 13, teamName: "Al-Nassr", price: 16000, points: 0 }
-        ]}
-      ]
-    },
-    {
-      id: 7, name: "MLS",
-      teams: [
-        { id: 14, name: "Inter Miami", leagueId: 7, footballers: [
-          { id: 40, name: "Messi", teamId: 14, teamName: "Inter Miami", price: 23000, points: 0 },
-          { id: 41, name: "Suarez", teamId: 14, teamName: "Inter Miami", price: 17000, points: 0 },
-          { id: 42, name: "Busquets", teamId: 14, teamName: "Inter Miami", price: 15000, points: 0 }
-        ]}
-      ]
-    }
+/* ---------- ACCESS DIRECTORY CREDENTIALS ---------- */
+const ACCESS_CREDENTIALS = {
+  admin: [
+    { username: "Admin", password: "Admin123", role: "admin" }
   ],
-  players: [],
-  rankings: [],
-  wheelPrizes: [
-    { label: "+5,000 Budget", budgetChange: 5000, pointsChange: 0 },
-    { label: "+5 Points", budgetChange: 0, pointsChange: 5 },
-    { label: "Try Again", budgetChange: 0, pointsChange: 0 },
-    { label: "+10,000 Budget", budgetChange: 10000, pointsChange: 0 },
-    { label: "-2,000 Tax", budgetChange: -2000, pointsChange: 0 },
-    { label: "+10 Points", budgetChange: 0, pointsChange: 10 },
-    { label: "+3,000 Budget", budgetChange: 3000, pointsChange: 0 },
-    { label: "JACKPOT +15K", budgetChange: 15000, pointsChange: 0 }
+  managers: [
+    { username: "Hamdy", password: "1234", role: "player" },
+    { username: "Eljaghawy", password: "1234", role: "player" },
+    { username: "Ahmed", password: "1234", role: "player" },
+    { username: "Omar", password: "1234", role: "player" }
   ]
 };
+let activeCredsTab = "admin";
 
-/* ---------- API & HELPERS ---------- */
+/* ---------- TRANSPORT (JAVA SERVER LOCALLY / BROWSER ENGINE ON STATIC HOSTS) ---------- */
+const isStaticHost = window.location.protocol === "file:" || /\.github\.io$/i.test(window.location.hostname);
+let backendMode = isStaticHost ? "browser" : "unknown";
+
+function handleUnauthorized(status) {
+  if (status === 401 && session.role === "admin") {
+    session = { role: "guest", playerId: null };
+    switchPage("home");
+    renderAll();
+  }
+}
+
 async function apiPost(url, data = {}) {
+  if (backendMode === "browser") {
+    const res = window.PitchEngine.dispatch(url, data);
+    handleUnauthorized(res.status);
+    return res;
+  }
+
   try {
     const res = await fetch(url, {
       method: "POST",
@@ -354,26 +261,34 @@ async function apiPost(url, data = {}) {
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams(data).toString()
     });
+    const ct = res.headers.get("content-type") || "";
+    if (!ct.includes("application/json")) throw new Error("Non-JSON response");
     const json = await res.json();
-    if (res.status === 401 && session.role === "admin") {
-      session = { role: "guest", playerId: null };
-      switchPage("home");
-      renderAll();
-    }
+    handleUnauthorized(res.status);
     return json;
   } catch {
-    return { ok: false, message: "Backend server is not connected." };
+    backendMode = "browser";
+    const res = window.PitchEngine.dispatch(url, data);
+    handleUnauthorized(res.status);
+    return res;
   }
 }
 
 async function refreshState() {
-  try {
-    const res = await fetch("/api/state");
-    if (!res.ok) throw new Error("No backend");
-    appState = await res.json();
-  } catch {
-    appState = PREVIEW_STATE;
+  if (backendMode !== "browser") {
+    try {
+      const res = await fetch("/api/state", { cache: "no-store" });
+      const ct = res.headers.get("content-type") || "";
+      if (!res.ok || !ct.includes("application/json")) throw new Error("No backend");
+      appState = await res.json();
+      backendMode = "server";
+      renderAll();
+      return;
+    } catch {
+      backendMode = "browser";
+    }
   }
+  appState = window.PitchEngine.getState();
   renderAll();
 }
 
@@ -396,87 +311,47 @@ function getAllTeams() {
 }
 const PLAYER_PHOTOS = {
   salah: "assets/player-salah.jpg",
-  "mohamed salah": "assets/player-salah.jpg",
   "van dijk": "assets/player-vandijk.jpg",
-  "virgil van dijk": "assets/player-vandijk.jpg",
   alisson: "assets/player-alisson.jpg",
-  "alisson becker": "assets/player-alisson.jpg",
   haaland: "assets/player-haaland.jpg",
-  "erling haaland": "assets/player-haaland.jpg",
   foden: "assets/player-foden.jpg",
-  "phil foden": "assets/player-foden.jpg",
   ederson: "assets/player-ederson.jpg",
   mbappe: "assets/player-mbappe.jpg",
-  "kylian mbappe": "assets/player-mbappe.jpg",
   bellingham: "assets/player-bellingham.jpg",
-  "jude bellingham": "assets/player-bellingham.jpg",
   courtois: "assets/player-courtois.jpg",
-  "thibaut courtois": "assets/player-courtois.jpg",
   yamal: "assets/player-yamal.jpg",
-  "lamine yamal": "assets/player-yamal.jpg",
   pedri: "assets/player-pedri.jpg",
   kounde: "assets/player-kounde.jpg",
-  "jules kounde": "assets/player-kounde.jpg",
   saka: "assets/player-saka.jpg",
-  "bukayo saka": "assets/player-saka.jpg",
   odegaard: "assets/player-odegaard.jpg",
-  "martin odegaard": "assets/player-odegaard.jpg",
   saliba: "assets/player-saliba.jpg",
-  "william saliba": "assets/player-saliba.jpg",
   griezmann: "assets/player-griezmann.jpg",
-  "antoine griezmann": "assets/player-griezmann.jpg",
   alvarez: "assets/player-alvarez.jpg",
-  "julian alvarez": "assets/player-alvarez.jpg",
   oblak: "assets/player-oblak.jpg",
-  "jan oblak": "assets/player-oblak.jpg",
   lautaro: "assets/player-lautaro.jpg",
-  "lautaro martinez": "assets/player-lautaro.jpg",
   barella: "assets/player-barella.jpg",
-  "nicolo barella": "assets/player-barella.jpg",
   bastoni: "assets/player-bastoni.jpg",
-  "alessandro bastoni": "assets/player-bastoni.jpg",
   leao: "assets/player-leao.jpg",
-  "rafael leao": "assets/player-leao.jpg",
   pulisic: "assets/player-pulisic.jpg",
-  "christian pulisic": "assets/player-pulisic.jpg",
   maignan: "assets/player-maignan.jpg",
-  "mike maignan": "assets/player-maignan.jpg",
   kane: "assets/player-kane.jpg",
-  "harry kane": "assets/player-kane.jpg",
   musiala: "assets/player-musiala.jpg",
-  "jamal musiala": "assets/player-musiala.jpg",
   neuer: "assets/player-neuer.jpg",
-  "manuel neuer": "assets/player-neuer.jpg",
   wirtz: "assets/player-wirtz.jpg",
-  "florian wirtz": "assets/player-wirtz.jpg",
   xhaka: "assets/player-xhaka.jpg",
-  "granit xhaka": "assets/player-xhaka.jpg",
   tah: "assets/player-tah.jpg",
-  "jonathan tah": "assets/player-tah.jpg",
   dembele: "assets/player-dembele.jpg",
-  "ousmane dembele": "assets/player-dembele.jpg",
   hakimi: "assets/player-hakimi.jpg",
-  "achraf hakimi": "assets/player-hakimi.jpg",
   donnarumma: "assets/player-donnarumma.jpg",
-  "gianluigi donnarumma": "assets/player-donnarumma.jpg",
   rabiot: "assets/player-rabiot.jpg",
-  "adrien rabiot": "assets/player-rabiot.jpg",
   hojbjerg: "assets/player-hojbjerg.jpg",
-  "pierre-emile hojbjerg": "assets/player-hojbjerg.jpg",
   rulli: "assets/player-rulli.jpg",
-  "geronimo rulli": "assets/player-rulli.jpg",
   ronaldo: "assets/player-ronaldo.jpg",
-  "cristiano ronaldo": "assets/player-ronaldo.jpg",
   mane: "assets/player-mane.jpg",
-  "sadio mane": "assets/player-mane.jpg",
   laporte: "assets/player-laporte.jpg",
-  "aymeric laporte": "assets/player-laporte.jpg",
   messi: "assets/player-messi.jpg",
-  "lionel messi": "assets/player-messi.jpg",
   suarez: "assets/player-suarez.jpg",
-  "luis suarez": "assets/player-suarez.jpg",
-  busquets: "assets/player-busquets.jpg",
-  "sergio busquets": "assets/player-busquets.jpg"
+  busquets: "assets/player-busquets.jpg"
 };
 
 function playerPhotoUrl(name) {
@@ -600,10 +475,6 @@ function renderAll() {
 
 function renderMasthead() {
   const me = getCurrentPlayer();
-  const isAdmin = session.role === "admin";
-
-  document.getElementById("navAdminBtn")?.classList.toggle("hidden", !isAdmin);
-  document.getElementById("mobileAdminBtn")?.classList.toggle("hidden", !isAdmin);
 
   ["topSquadBadge", "dockSquadBadge"].forEach(id => {
     const el = document.getElementById(id);
@@ -1624,10 +1495,11 @@ function renderRankings() {
 /* ---------- PAGE 6: ADMIN ---------- */
 function renderAdmin() {
   const isAdmin = session.role === "admin";
+  document.getElementById("adminLoginGate")?.classList.toggle("hidden", isAdmin);
   document.getElementById("adminDashboard").classList.toggle("hidden", !isAdmin);
   document.getElementById("adminHeaderStatus").innerHTML = isAdmin
     ? `<span class="mono-pill forest">OPERATOR ACTIVE</span>`
-    : "";
+    : `<span class="mono-pill">ADMIN SIGN-IN REQUIRED</span>`;
   if (!isAdmin) return;
 
   const leagues = appState.leagues, teams = getAllTeams(), fbs = getAllFootballers();
@@ -1724,7 +1596,7 @@ function renderCmdResults(query) {
     { key: "pitch", title: "Tactical lineup", sub: "Arrange formations on the pitch" },
     { key: "wheel", title: "Lucky wheel", sub: "Spin for bonus funds or points" },
     { key: "rankings", title: "Standings", sub: "Championship table & top three" },
-    ...(session.role === "admin" ? [{ key: "admin", title: "Admin studio", sub: "Simulate matchdays and manage leagues" }] : [])
+    { key: "admin", title: "Admin studio", sub: "Simulate matchdays and manage leagues" }
   ].filter(p => !q || p.title.toLowerCase().includes(q) || p.sub.toLowerCase().includes(q));
 
   const players = (appState ? getAllFootballers() : [])
@@ -1756,6 +1628,46 @@ function renderCmdResults(query) {
   });
 }
 
+/* ---------- ACCESS CREDENTIALS POPOVER ---------- */
+function renderCredsPopover() {
+  const list = document.getElementById("credsList");
+  if (!list) return;
+  document.querySelectorAll("[data-creds-tab]").forEach(btn => {
+    const active = btn.dataset.credsTab === activeCredsTab;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+  const rows = ACCESS_CREDENTIALS[activeCredsTab] || [];
+  list.innerHTML = rows.map(acc => `
+    <button type="button" class="creds-row" data-fill-user="${escHtml(acc.username)}" data-fill-pass="${escHtml(acc.password)}">
+      <span class="creds-user">
+        <span class="creds-role-dot ${acc.role === "admin" ? "admin" : ""}"></span>
+        <strong>${escHtml(acc.username)}</strong>
+      </span>
+      <span class="creds-pass">${escHtml(acc.password)}</span>
+    </button>`).join("");
+
+  list.querySelectorAll(".creds-row").forEach(btn => {
+    btn.onclick = () => {
+      toggleCredsPopover(false);
+      openAuthModal("login");
+      document.getElementById("authUsername").value = btn.dataset.fillUser;
+      document.getElementById("authPassword").value = btn.dataset.fillPass;
+      document.getElementById("authSubmitBtn").focus();
+    };
+  });
+}
+
+function toggleCredsPopover(forceOpen) {
+  const pop = document.getElementById("credsPopover");
+  const trigger = document.getElementById("credsInfoBtn");
+  if (!pop || !trigger) return;
+  const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : pop.classList.contains("hidden");
+  pop.classList.toggle("hidden", !shouldOpen);
+  trigger.setAttribute("aria-expanded", String(shouldOpen));
+  if (shouldOpen) renderCredsPopover();
+}
+
 /* ---------- ACCOUNT, AUTH & NAVIGATION ---------- */
 function closeModal(id) { document.getElementById(id)?.classList.add("hidden"); }
 
@@ -1766,7 +1678,6 @@ async function signOut() {
   session = { role: "guest", playerId: null };
   selectedMove = null; dragSource = null;
   closeModal("profileModal");
-  if (activePage === "admin") switchPage("home");
   toast("Signed out.");
   renderAll();
 }
@@ -1837,7 +1748,6 @@ async function performLogin(username, password) {
 }
 
 function switchPage(pageName) {
-  if (pageName === "admin" && session.role !== "admin") pageName = "home";
   activePage = pageName;
   document.querySelectorAll(".nav-link, .tabbar-btn").forEach(b => b.classList.toggle("active", b.dataset.page === pageName));
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === `page-${pageName}`));
@@ -1897,13 +1807,36 @@ document.addEventListener("DOMContentLoaded", () => {
     el.onclick = () => closeModal(el.dataset.close);
   });
 
+  document.getElementById("credsInfoBtn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleCredsPopover();
+  });
+  document.getElementById("credsCloseBtn")?.addEventListener("click", () => toggleCredsPopover(false));
+  document.querySelectorAll("[data-creds-tab]").forEach(btn => {
+    btn.onclick = () => { activeCredsTab = btn.dataset.credsTab; renderCredsPopover(); };
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#credsPopoverWrap")) toggleCredsPopover(false);
+  });
+
+  document.getElementById("adminGateForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const u = document.getElementById("adminGateUser").value.trim();
+    const p = document.getElementById("adminGatePass").value.trim();
+    const ok = await performLogin(u, p);
+    if (ok) e.target.reset();
+  });
+
   document.addEventListener("keydown", (e) => {
     const inField = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "");
     if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") || (e.key === "/" && !inField)) {
       e.preventDefault();
       openCmdModal();
     }
-    if (e.key === "Escape") ["authModal", "replaceModal", "profileModal", "playerModal", "cmdModal"].forEach(closeModal);
+    if (e.key === "Escape") {
+      toggleCredsPopover(false);
+      ["authModal", "replaceModal", "profileModal", "playerModal", "cmdModal"].forEach(closeModal);
+    }
   });
 
   document.querySelectorAll("[data-auth-mode]").forEach(tab => { tab.onclick = () => openAuthModal(tab.dataset.authMode); });
