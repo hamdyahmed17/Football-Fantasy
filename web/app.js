@@ -190,7 +190,7 @@ const FORMATIONS = {
     ]
   },
   free: {
-    label: "Free Plan (Custom)",
+    label: "Free Plan",
     isFree: true
   }
 };
@@ -1276,6 +1276,33 @@ function updateRoleLimitZoneEl(zoneEl, labelEl, role, atLimit = false) {
   labelEl.textContent = atLimit ? `${meta.code} LIMIT` : `${meta.code} ZONE`;
 }
 
+function togglePlanDropdown(forceOpen) {
+  const menu = document.getElementById("planDropdownMenu");
+  const trigger = document.getElementById("planDropdownBtn");
+  if (!menu || !trigger) return;
+  const currentlyOpen = !menu.classList.contains("hidden") && menu.classList.contains("is-open");
+  const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : !currentlyOpen;
+
+  clearTimeout(menu._closeTimer);
+  if (menu._openRaf) { cancelAnimationFrame(menu._openRaf); menu._openRaf = null; }
+
+  trigger.setAttribute("aria-expanded", String(shouldOpen));
+  if (shouldOpen) {
+    menu.classList.remove("hidden");
+    void menu.offsetHeight;
+    menu._openRaf = requestAnimationFrame(() => {
+      menu._openRaf = null;
+      menu.classList.add("is-open");
+    });
+  } else if (!menu.classList.contains("hidden")) {
+    menu.classList.remove("is-open");
+    menu._closeTimer = setTimeout(() => {
+      menu._closeTimer = null;
+      if (!menu.classList.contains("is-open")) menu.classList.add("hidden");
+    }, 180);
+  }
+}
+
 function renderPitchView() {
   const me = getCurrentPlayer();
   const actionsEl = document.getElementById("pitchHeaderActions");
@@ -1359,7 +1386,7 @@ function renderPitchView() {
           </div>
         </div>
         ${isGkSlot
-          ? `<p class="free-gk-note">Goalkeeper is restricted to the goal box (PES rule). Drag gently inside the gold zone or swap another keeper in.</p>`
+          ? `<p class="free-gk-note">Goalkeeper is restricted to the goal box. Drag inside the gold zone or swap another keeper in.</p>`
           : `<div class="free-role-groups">
               ${OUTFIELD_ROLE_GROUPS.map(g => `
                 <div class="free-role-group">
@@ -1376,8 +1403,8 @@ function renderPitchView() {
   } else if (isFree) {
     noticeHtml = `
       <div class="free-plan-hint">
-        <span class="mono-pill forest">PES Free Plan</span>
-        <span>Drag any player on the pitch within their role moving limit, or tap a player to switch tactical role.</span>
+        <span class="mono-pill forest">Free Plan</span>
+        <span>Hold a player to drag within their role limit, or tap to switch tactical role.</span>
       </div>`;
   }
 
@@ -1424,6 +1451,7 @@ function renderPitchView() {
     ...plan.slots.map((id, i) => ({ id, slotIdx: i })).filter(x => x.id !== null),
     ...benchFb.map(f => ({ id: f.id, slotIdx: -1 }))
   ];
+  const activePlanLabel = isFree ? "Free Plan" : (FORMATIONS[plan.formation]?.label || FORMATIONS[DEFAULT_FORMATION].label);
 
   contentEl.innerHTML = `
     <div class="kpi-quad">
@@ -1434,28 +1462,43 @@ function renderPitchView() {
     </div>
 
     <div class="formation-toolbar">
-      <div class="formation-picker">
-        <label class="mono-label" for="formationSelect">GAME PLAN</label>
-        <div class="select-wrap formation-select-wrap">
-          <select id="formationSelect" class="select-ctrl" aria-label="Select tactical game plan">
-            <optgroup label="11-a-Side Formations">
-              ${PRESET_FORMATION_KEYS.map(key =>
-                `<option value="${key}" ${plan.formation === key ? "selected" : ""}>${escHtml(FORMATIONS[key].label)}</option>`
-              ).join("")}
-            </optgroup>
-            <optgroup label="Custom Tactics">
-              <option value="free" ${isFree ? "selected" : ""}>Free Plan (PES Custom)</option>
-            </optgroup>
-          </select>
+      <span class="mono-label toolbar-label">GAME PLAN</span>
+      <div class="plan-dropdown" id="planDropdown">
+        <button type="button" class="plan-trigger" id="planDropdownBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Select tactical game plan">
+          <span class="plan-trigger-text">${escHtml(activePlanLabel)}</span>
+          <svg class="plan-chevron" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="plan-menu hidden" id="planDropdownMenu" role="listbox" aria-label="Game plans">
+          <div class="plan-menu-section">Formations</div>
+          ${PRESET_FORMATION_KEYS.map(key => {
+            const active = plan.formation === key;
+            const [code, ...rest] = FORMATIONS[key].label.split(" ");
+            return `
+              <button type="button" class="plan-option ${active ? "active" : ""}" role="option" aria-selected="${active}" data-plan-key="${key}">
+                <span class="plan-opt-main">
+                  <span class="plan-opt-code">${escHtml(code)}</span>
+                  <span class="plan-opt-name">${escHtml(rest.join(" "))}</span>
+                </span>
+                ${active ? `<svg class="plan-opt-check" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>` : ""}
+              </button>`;
+          }).join("")}
+          <div class="plan-menu-section">Custom</div>
+          <button type="button" class="plan-option plan-option-free ${isFree ? "active" : ""}" role="option" aria-selected="${isFree}" data-plan-key="free">
+            <span class="plan-opt-main">
+              <span class="plan-opt-free-dot" aria-hidden="true"></span>
+              <span class="plan-opt-stack">
+                <strong>Free Plan</strong>
+                <small>Move players freely within role limits</small>
+              </span>
+            </span>
+            ${isFree ? `<svg class="plan-opt-check" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>` : ""}
+          </button>
         </div>
-        ${isFree
-          ? `<span class="mono-pill forest">FREE &middot; ${dynamicShape}</span>`
-          : `<span class="mono-pill">${plan.formation}</span>`}
       </div>
-      <div class="formation-actions">
-        ${isFree ? `<button type="button" class="btn btn-outline btn-sm" id="resetFreeBtn">Reset to ${escHtml(plan.baseFormation || DEFAULT_FORMATION)}</button>` : ""}
-        <button type="button" class="btn btn-outline btn-sm" id="autoArrangeBtn">Auto-arrange</button>
-      </div>
+      ${isFree
+        ? `<span class="mono-pill forest toolbar-shape">FREE &middot; ${dynamicShape}</span>`
+        : `<span class="mono-pill toolbar-shape">${plan.formation}</span>`}
+      <button type="button" class="btn btn-outline btn-sm toolbar-auto" id="autoArrangeBtn">Auto-arrange</button>
     </div>
 
     ${noticeHtml}
@@ -1521,10 +1564,10 @@ function renderPitchView() {
     updateRoleLimitZoneEl(zoneEl, labelEl, layout[selectedFreeSlot].role, false);
   }
 
-  // Game Plan dropdown choice list
-  document.getElementById("formationSelect").onchange = (e) => {
-    const nextKey = e.target.value;
-    if (!FORMATIONS[nextKey]) return;
+  // Custom editorial Game Plan dropdown
+  const selectGamePlan = (nextKey) => {
+    togglePlanDropdown(false);
+    if (!FORMATIONS[nextKey] || plan.formation === nextKey) return;
     if (nextKey === "free") {
       if (plan.formation !== "free") {
         plan.baseFormation = plan.formation;
@@ -1536,7 +1579,7 @@ function renderPitchView() {
       selectedMove = null;
       selectedFreeSlot = null;
       savePlans();
-      toast("Free Plan active — drag players within their PES role limits or tap to change roles.");
+      toast("Free Plan active — drag players within their role limits or tap to change roles.");
     } else {
       const currentStarters = plan.slots
         .filter(id => id !== null)
@@ -1555,15 +1598,36 @@ function renderPitchView() {
     renderPitchView();
   };
 
-  document.getElementById("resetFreeBtn")?.addEventListener("click", () => {
-    const base = plan.baseFormation || DEFAULT_FORMATION;
-    plan.freeLayout = cloneFormationLayout(base);
-    plan.freeCustomized = false;
-    selectedFreeSlot = null;
-    selectedMove = null;
-    savePlans();
-    toast(`Free Plan positions reset to ${base}.`);
-    renderPitchView();
+  const planTriggerBtn = document.getElementById("planDropdownBtn");
+  const planMenuEl = document.getElementById("planDropdownMenu");
+  planTriggerBtn.onclick = (e) => {
+    e.stopPropagation();
+    togglePlanDropdown();
+  };
+  planTriggerBtn.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      togglePlanDropdown(true);
+      const opts = [...planMenuEl.querySelectorAll(".plan-option")];
+      const activeOpt = planMenuEl.querySelector(".plan-option.active") || opts[0];
+      activeOpt?.focus();
+    }
+  });
+  planMenuEl.querySelectorAll(".plan-option").forEach((opt, idx, allOpts) => {
+    opt.onclick = () => selectGamePlan(opt.dataset.planKey);
+    opt.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        allOpts[(idx + 1) % allOpts.length]?.focus();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        allOpts[(idx - 1 + allOpts.length) % allOpts.length]?.focus();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        togglePlanDropdown(false);
+        planTriggerBtn.focus();
+      }
+    });
   });
 
   document.getElementById("autoArrangeBtn").onclick = () => {
@@ -1635,8 +1699,132 @@ function renderPitchView() {
     const hasPlayer = plan.slots[idx] !== null;
 
     if (isFree) {
-      // PES-style Free Positioning via Pointer Events (Mouse + Touch)
+      // Prevent browser image/text context menu during long-press on mobile
+      el.addEventListener("contextmenu", (e) => e.preventDefault());
+
+      const handleFreeTap = () => {
+        if (selectedMove) {
+          if (selectedMove.type === "slot" && selectedMove.index === idx) {
+            selectedMove = null;
+            renderPitchView();
+          } else {
+            executeMove(me, plan, selectedMove, { type: "slot", index: idx }, allFb);
+          }
+        } else {
+          selectedFreeSlot = selectedFreeSlot === idx ? null : idx;
+          renderPitchView();
+        }
+      };
+
+      const commitFreeDrop = (slotDef, finalX, finalY) => {
+        const placed = resolveOverlapInLimits(plan.freeLayout, idx, finalX, finalY);
+        slotDef.x = placed.x;
+        slotDef.y = placed.y;
+        plan.freeCustomized = true;
+        selectedFreeSlot = idx;
+        savePlans();
+        renderPitchView();
+      };
+
+      // Touch devices: require a 280ms long-press before dragging so page scrolling never moves players
+      el.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        const slotDef = plan.freeLayout[idx];
+        const origX = slotDef.x;
+        const origY = slotDef.y;
+        const startClientX = touch.clientX;
+        const startClientY = touch.clientY;
+        let curClientX = startClientX;
+        let curClientY = startClientY;
+        let rect = pitchEl.getBoundingClientRect();
+        let offsetX = 0;
+        let offsetY = 0;
+        let curX = origX;
+        let curY = origY;
+        let dragArmed = false;
+        let scrolled = false;
+
+        const armDrag = () => {
+          if (scrolled) return;
+          rect = pitchEl.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          dragArmed = true;
+          const ptrX = ((curClientX - rect.left) / rect.width) * 100;
+          const ptrY = ((curClientY - rect.top) / rect.height) * 100;
+          offsetX = origX - ptrX;
+          offsetY = origY - ptrY;
+          el.classList.add("is-repositioning");
+          pitchEl.classList.add("is-dragging-free");
+          updateRoleLimitZoneEl(zoneEl, labelEl, slotDef.role, false);
+          try { navigator.vibrate?.(18); } catch {}
+        };
+
+        const longPressTimer = setTimeout(armDrag, 280);
+
+        const cleanup = () => {
+          clearTimeout(longPressTimer);
+          window.removeEventListener("touchmove", onTouchMove);
+          window.removeEventListener("touchend", onTouchEnd);
+          window.removeEventListener("touchcancel", onTouchCancel);
+          el.classList.remove("is-repositioning");
+          pitchEl.classList.remove("is-dragging-free");
+        };
+
+        const onTouchMove = (ev) => {
+          const t = ev.touches[0];
+          if (!t) return;
+          curClientX = t.clientX;
+          curClientY = t.clientY;
+
+          if (!dragArmed) {
+            if (Math.hypot(curClientX - startClientX, curClientY - startClientY) > 8) {
+              scrolled = true;
+              cleanup();
+            }
+            return;
+          }
+
+          if (ev.cancelable) ev.preventDefault();
+          const rawX = ((curClientX - rect.left) / rect.width) * 100 + offsetX;
+          const rawY = ((curClientY - rect.top) / rect.height) * 100 + offsetY;
+          const clamped = clampToRoleLimits(slotDef.role, rawX, rawY);
+          curX = clamped.x;
+          curY = clamped.y;
+          el.style.left = `${curX}%`;
+          el.style.top = `${curY}%`;
+          updateRoleLimitZoneEl(zoneEl, labelEl, slotDef.role, clamped.hitLimit);
+        };
+
+        const onTouchEnd = (ev) => {
+          cleanup();
+          if (dragArmed) {
+            if (ev.cancelable) ev.preventDefault();
+            commitFreeDrop(slotDef, curX, curY);
+          } else if (!scrolled) {
+            if (ev.cancelable) ev.preventDefault();
+            handleFreeTap();
+          }
+        };
+
+        const onTouchCancel = () => {
+          const wasArmed = dragArmed;
+          cleanup();
+          if (wasArmed) {
+            el.style.left = `${origX}%`;
+            el.style.top = `${origY}%`;
+            updateRoleLimitZoneEl(zoneEl, labelEl, selectedFreeSlot !== null ? layout[selectedFreeSlot].role : null, false);
+          }
+        };
+
+        window.addEventListener("touchmove", onTouchMove, { passive: false });
+        window.addEventListener("touchend", onTouchEnd, { passive: false });
+        window.addEventListener("touchcancel", onTouchCancel);
+      }, { passive: true });
+
+      // Desktop mouse / pen: direct smooth drag on pointer move
       el.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "touch") return;
         if (e.pointerType === "mouse" && e.button !== 0) return;
         e.preventDefault();
         const rect = pitchEl.getBoundingClientRect();
@@ -1686,27 +1874,8 @@ function renderPitchView() {
 
         const onUp = () => {
           finish();
-          if (moved) {
-            const placed = resolveOverlapInLimits(plan.freeLayout, idx, curX, curY);
-            slotDef.x = placed.x;
-            slotDef.y = placed.y;
-            plan.freeCustomized = true;
-            selectedFreeSlot = idx;
-            savePlans();
-            renderPitchView();
-          } else {
-            if (selectedMove) {
-              if (selectedMove.type === "slot" && selectedMove.index === idx) {
-                selectedMove = null;
-                renderPitchView();
-              } else {
-                executeMove(me, plan, selectedMove, { type: "slot", index: idx }, allFb);
-              }
-            } else {
-              selectedFreeSlot = selectedFreeSlot === idx ? null : idx;
-              renderPitchView();
-            }
-          }
+          if (moved) commitFreeDrop(slotDef, curX, curY);
+          else handleFreeTap();
         };
 
         const onCancel = () => {
@@ -2857,7 +3026,11 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.addEventListener("click", (e) => {
     if (!e.target.closest("#credsPopoverWrap")) toggleCredsPopover(false);
+    if (!e.target.closest("#planDropdown")) togglePlanDropdown(false);
   });
+  document.addEventListener("touchstart", (e) => {
+    if (!e.target.closest("#planDropdown")) togglePlanDropdown(false);
+  }, { passive: true });
 
   document.getElementById("adminGateForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -2883,6 +3056,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (e.key === "Escape") {
       toggleCredsPopover(false);
+      togglePlanDropdown(false);
       OVERLAY_IDS.forEach(closeModal);
       return;
     }
