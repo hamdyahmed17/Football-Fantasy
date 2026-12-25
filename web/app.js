@@ -410,15 +410,25 @@ function pad2(n) { return String(n).padStart(2, "0"); }
 
 function toast(msg, isError = false) {
   const box = document.getElementById("toastContainer");
+  if (!box) return;
+  while (box.children.length >= 3) box.firstElementChild.remove();
+
   const el = document.createElement("div");
   el.className = "toast" + (isError ? " error" : "");
   el.textContent = msg;
+  el.title = "Dismiss";
   box.appendChild(el);
-  setTimeout(() => {
-    el.style.transition = "opacity 0.2s ease";
-    el.style.opacity = "0";
-    setTimeout(() => el.remove(), 220);
-  }, 3200);
+  requestAnimationFrame(() => el.classList.add("is-visible"));
+
+  const dismiss = () => {
+    if (el._dismissed) return;
+    el._dismissed = true;
+    clearTimeout(el._timer);
+    el.classList.remove("is-visible");
+    setTimeout(() => el.remove(), 240);
+  };
+  el.onclick = dismiss;
+  el._timer = setTimeout(dismiss, 3200);
 }
 
 function observeReveals() {
@@ -458,7 +468,7 @@ function renderAll() {
   renderWheelSection();
   renderRankings();
   renderAdmin();
-  if (!document.getElementById("credsPopover")?.classList.contains("hidden")) renderCredsPopover();
+  if (document.getElementById("credsPopover")?.classList.contains("is-open")) renderCredsPopover();
   requestAnimationFrame(updateNavUnderline);
   observeReveals();
 }
@@ -1232,6 +1242,7 @@ function renderSwapOptionsList() {
   if (!currentSwapContext) return;
   const { me, oldF, candidates } = currentSwapContext;
   const q = document.getElementById("swapSearchInput").value.trim().toLowerCase();
+  document.getElementById("swapClearBtn")?.classList.toggle("hidden", !q);
   const filtered = candidates.filter(f => !q || f.name.toLowerCase().includes(q) || f.teamName.toLowerCase().includes(q));
   const avail = me.budget + oldF.price;
   const list = document.getElementById("replaceOptions");
@@ -1532,17 +1543,23 @@ function renderMatchScorers() {
   const league = appState.leagues.find(l => l.id === lid);
   const sb = document.getElementById("liveScoreboard");
   const box = document.getElementById("matchScorersList");
-  const totalGoals = Object.values(matchGoals).reduce((a, b) => a + b, 0);
+  if (!league) {
+    document.getElementById("matchGoalsBadge").textContent = "0 goals";
+    sb.innerHTML = "";
+    box.innerHTML = "";
+    return;
+  }
+
+  const fbs = [];
+  for (const t of league.teams) for (const f of t.footballers) fbs.push(f);
+  const totalGoals = fbs.reduce((sum, f) => sum + (matchGoals[f.id] || 0), 0);
   document.getElementById("matchGoalsBadge").textContent = `${totalGoals} ${totalGoals === 1 ? "goal" : "goals"}`;
-  if (!league) { sb.innerHTML = ""; box.innerHTML = ""; return; }
 
   sb.innerHTML = league.teams.map(t => {
     const tg = t.footballers.reduce((sum, f) => sum + (matchGoals[f.id] || 0), 0);
     return `<div class="sb-club"><span class="club-swatch" style="background:${clubStyle(t.id).hex}"></span><span>${escHtml(t.name)}</span><span class="sb-num">${tg}</span></div>`;
   }).join("") || `<span class="body-muted">No clubs in league</span>`;
 
-  const fbs = [];
-  for (const t of league.teams) for (const f of t.footballers) fbs.push(f);
   box.innerHTML = fbs.map(f => {
     const g = matchGoals[f.id] || 0;
     return `
@@ -1572,6 +1589,16 @@ function renderMatchScorers() {
 }
 
 /* ---------- SEARCH PALETTE ---------- */
+let cmdActiveIndex = -1;
+
+function setCmdActiveRow(index) {
+  const rows = [...document.querySelectorAll("#cmdResults .cmd-row")];
+  if (rows.length === 0) { cmdActiveIndex = -1; return; }
+  cmdActiveIndex = ((index % rows.length) + rows.length) % rows.length;
+  rows.forEach((row, i) => row.classList.toggle("is-active", i === cmdActiveIndex));
+  rows[cmdActiveIndex].scrollIntoView({ block: "nearest" });
+}
+
 function openCmdModal() {
   document.getElementById("cmdSearchInput").value = "";
   renderCmdResults("");
@@ -1583,6 +1610,7 @@ function openCmdModal() {
 
 function renderCmdResults(query) {
   const q = query.trim().toLowerCase();
+  document.getElementById("cmdClearBtn")?.classList.toggle("hidden", !q);
   const pages = [
     { key: "home", title: "Overview", sub: "Editorial hub, market index, live standings" },
     { key: "market", title: "Transfer market", sub: "Browse, filter, and sign footballers" },
@@ -1596,6 +1624,7 @@ function renderCmdResults(query) {
     .filter(f => !q || f.name.toLowerCase().includes(q) || f.teamName.toLowerCase().includes(q) || f.leagueName.toLowerCase().includes(q));
 
   const box = document.getElementById("cmdResults");
+  box.scrollTop = 0;
   box.innerHTML = [
     ...players.map(f => `
       <button type="button" class="cmd-row" data-cmd-fid="${f.id}">
@@ -1611,6 +1640,16 @@ function renderCmdResults(query) {
         <span class="mono-pill">Page</span>
       </button>`)
   ].join("") || `<p class="body-muted" style="padding:12px">No matches.</p>`;
+
+  const rows = [...box.querySelectorAll(".cmd-row")];
+  cmdActiveIndex = q && rows.length > 0 ? 0 : -1;
+  rows.forEach((row, i) => {
+    row.classList.toggle("is-active", i === cmdActiveIndex);
+    row.onmouseenter = () => {
+      cmdActiveIndex = i;
+      rows.forEach((r, idx) => r.classList.toggle("is-active", idx === i));
+    };
+  });
 
   box.querySelectorAll("[data-cmd-fid]").forEach(btn => {
     btn.onclick = () => { closeModal("cmdModal"); openPlayerDrawer(Number(btn.dataset.cmdFid)); };
@@ -1660,10 +1699,33 @@ function toggleCredsPopover(forceOpen) {
   const pop = document.getElementById("credsPopover");
   const trigger = document.getElementById("credsInfoBtn");
   if (!pop || !trigger) return;
-  const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : pop.classList.contains("hidden");
-  pop.classList.toggle("hidden", !shouldOpen);
+  const isCurrentlyOpen = !pop.classList.contains("hidden") && !pop.classList.contains("is-closing");
+  const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : !isCurrentlyOpen;
+
+  clearTimeout(pop._closeTimer);
+  if (pop._openRaf) { cancelAnimationFrame(pop._openRaf); pop._openRaf = null; }
+
   trigger.setAttribute("aria-expanded", String(shouldOpen));
-  if (shouldOpen) renderCredsPopover();
+  if (shouldOpen) {
+    renderCredsPopover();
+    pop.classList.remove("is-closing", "hidden");
+    void pop.offsetHeight;
+    pop._openRaf = requestAnimationFrame(() => {
+      pop._openRaf = null;
+      if (!pop.classList.contains("hidden") && !pop.classList.contains("is-closing")) {
+        pop.classList.add("is-open");
+      }
+    });
+  } else if (!pop.classList.contains("hidden")) {
+    pop.classList.remove("is-open");
+    pop.classList.add("is-closing");
+    pop._closeTimer = setTimeout(() => {
+      pop._closeTimer = null;
+      if (!pop.classList.contains("is-closing")) return;
+      pop.classList.add("hidden");
+      pop.classList.remove("is-closing");
+    }, 220);
+  }
 }
 
 /* ---------- ACCOUNT, AUTH & NAVIGATION ---------- */
@@ -1674,6 +1736,8 @@ let baseViewportHeight = Math.round(window.visualViewport ? window.visualViewpor
 let vvKeyboardOpen = false;
 let kbdDismissedWhileFocused = false;
 let modalFocusTimer = null;
+let modalPointerActive = false;
+let modalPendingFocusLayer = null;
 
 function isTextEntryField(el) {
   if (!el) return false;
@@ -1691,6 +1755,11 @@ function syncViewportMetrics() {
   const curW = window.innerWidth;
   const curH = Math.round(vv ? vv.height : window.innerHeight);
   const curTop = Math.round(vv ? vv.offsetTop : 0);
+
+  if (curW >= 768) {
+    document.documentElement.style.removeProperty("--vvh");
+    document.documentElement.style.removeProperty("--vvt");
+  }
 
   if (Math.abs(curW - baseViewportWidth) > 40) {
     baseViewportWidth = curW;
@@ -1747,8 +1816,6 @@ function positionMobileModal(layer, immediate = false) {
   if (vp.width >= 768) {
     card.style.removeProperty("--modal-y");
     card.style.removeProperty("--modal-max-h");
-    document.documentElement.style.removeProperty("--vvh");
-    document.documentElement.style.removeProperty("--vvt");
     return;
   }
 
@@ -1780,11 +1847,14 @@ function positionAllOpenModals(immediate = false) {
   OVERLAY_IDS.forEach(id => positionMobileModal(document.getElementById(id), immediate));
 }
 
+function getActiveOverlay() {
+  return OVERLAY_IDS
+    .map(id => document.getElementById(id))
+    .find(el => el && !el.classList.contains("hidden") && !el.classList.contains("is-closing")) || null;
+}
+
 function syncModalScrollLock() {
-  const anyOpen = OVERLAY_IDS.some(id => {
-    const el = document.getElementById(id);
-    return el && !el.classList.contains("hidden") && !el.classList.contains("is-closing");
-  });
+  const anyOpen = Boolean(getActiveOverlay());
   document.documentElement.classList.toggle("modal-open", anyOpen);
   document.body.classList.toggle("modal-open", anyOpen);
 }
@@ -1792,6 +1862,7 @@ function syncModalScrollLock() {
 function openOverlay(id) {
   const el = document.getElementById(id);
   if (!el) return;
+  toggleCredsPopover(false);
   const card = getModalCard(el);
   const wasHidden = el.classList.contains("hidden");
   const wasClosing = el.classList.contains("is-closing");
@@ -1809,6 +1880,9 @@ function openOverlay(id) {
   }
 
   kbdDismissedWhileFocused = false;
+  if (wasHidden && document.activeElement && !el.contains(document.activeElement)) {
+    el._prevFocus = document.activeElement;
+  }
   el.classList.remove("is-closing", "hidden");
 
   if (wasHidden) {
@@ -1851,10 +1925,14 @@ function closeModal(id) {
     activeEl.blur();
   }
   clearTimeout(modalFocusTimer);
+  if (modalPendingFocusLayer === el) modalPendingFocusLayer = null;
 
   el.classList.remove("is-open");
   el.classList.add("is-closing");
   syncModalScrollLock();
+
+  const prevFocus = el._prevFocus;
+  el._prevFocus = null;
 
   const finishClose = () => {
     clearTimeout(el._closeTimer);
@@ -1867,6 +1945,9 @@ function closeModal(id) {
     el.classList.add("hidden");
     el.classList.remove("is-closing");
     syncModalScrollLock();
+    if (window.innerWidth >= 768 && !getActiveOverlay() && prevFocus && document.contains(prevFocus) && typeof prevFocus.focus === "function") {
+      prevFocus.focus({ preventScroll: true });
+    }
   };
 
   el._closeTimer = setTimeout(finishClose, 280);
@@ -2047,6 +2128,7 @@ function openAuthModal(mode = "login") {
     ? "Enter your username and password to continue."
     : "Start with a $100,000 transfer budget and 1 free wheel spin.";
   document.getElementById("authSubmitBtn").textContent = mode === "login" ? "Sign in" : "Create account";
+  document.getElementById("authPassword")?.setAttribute("autocomplete", mode === "login" ? "current-password" : "new-password");
   openOverlay("authModal");
   if (window.innerWidth >= 768) {
     setTimeout(() => document.getElementById("authUsername").focus(), 40);
@@ -2069,10 +2151,11 @@ async function performLogin(username, password) {
 }
 
 function switchPage(pageName) {
+  const samePage = activePage === pageName;
   activePage = pageName;
-  document.querySelectorAll(".nav-link, .tabbar-btn").forEach(b => b.classList.toggle("active", b.dataset.page === pageName));
+  document.querySelectorAll(".nav-link, .tabbar-btn, .mobile-admin-shortcut").forEach(b => b.classList.toggle("active", b.dataset.page === pageName));
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === `page-${pageName}`));
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({ top: 0, behavior: samePage ? "smooth" : "auto" });
   requestAnimationFrame(updateNavUnderline);
   if (pageName === "wheel") drawWheel(wheelRotation);
   observeReveals();
@@ -2092,26 +2175,56 @@ document.addEventListener("DOMContentLoaded", () => {
     window.visualViewport.addEventListener("resize", () => positionAllOpenModals(false));
     window.visualViewport.addEventListener("scroll", () => positionAllOpenModals(false));
   }
+  const scheduleFocusoutReposition = (layer) => {
+    clearTimeout(modalFocusTimer);
+    if (modalPointerActive) {
+      modalPendingFocusLayer = layer;
+      return;
+    }
+    modalFocusTimer = setTimeout(() => {
+      modalFocusTimer = null;
+      if (modalPointerActive) {
+        modalPendingFocusLayer = layer;
+        return;
+      }
+      positionMobileModal(layer, false);
+    }, 140);
+  };
+
+  const releaseModalPointer = () => {
+    if (!modalPointerActive) return;
+    modalPointerActive = false;
+    const pending = modalPendingFocusLayer;
+    modalPendingFocusLayer = null;
+    if (pending) scheduleFocusoutReposition(pending);
+  };
+  window.addEventListener("pointerup", releaseModalPointer);
+  window.addEventListener("pointercancel", releaseModalPointer);
+
   OVERLAY_IDS.forEach(id => {
     const layer = document.getElementById(id);
     if (!layer) return;
     layer.addEventListener("pointerdown", (e) => {
       if (isTextEntryField(e.target)) {
         clearTimeout(modalFocusTimer);
+        modalPendingFocusLayer = null;
         kbdDismissedWhileFocused = false;
         positionMobileModal(layer, false);
+      } else {
+        modalPointerActive = true;
+        clearTimeout(modalFocusTimer);
       }
     });
     layer.addEventListener("focusin", (e) => {
       if (isTextEntryField(e.target)) {
         clearTimeout(modalFocusTimer);
+        modalPendingFocusLayer = null;
         kbdDismissedWhileFocused = false;
         positionMobileModal(layer, false);
       }
     });
     layer.addEventListener("focusout", () => {
-      clearTimeout(modalFocusTimer);
-      modalFocusTimer = setTimeout(() => positionMobileModal(layer, false), 140);
+      scheduleFocusoutReposition(layer);
     });
   });
   document.getElementById("themeToggleBtn").onclick = () => applyTheme(currentTheme === "light" ? "dark" : "light");
@@ -2123,10 +2236,32 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("backToTopBtn").onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
   document.getElementById("openCmdBtn").onclick = openCmdModal;
-  document.getElementById("cmdSearchInput").oninput = (e) => {
+  const cmdInput = document.getElementById("cmdSearchInput");
+  cmdInput.oninput = (e) => {
     renderCmdResults(e.target.value);
     positionMobileModal(document.getElementById("cmdModal"), false);
   };
+  cmdInput.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setCmdActiveRow(cmdActiveIndex + 1);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setCmdActiveRow(cmdActiveIndex <= 0 ? -1 : cmdActiveIndex - 1);
+    } else if (e.key === "Enter") {
+      const rows = [...document.querySelectorAll("#cmdResults .cmd-row")];
+      const target = rows[cmdActiveIndex >= 0 ? cmdActiveIndex : 0];
+      if (target) {
+        e.preventDefault();
+        target.click();
+      }
+    }
+  });
+  document.getElementById("cmdClearBtn")?.addEventListener("click", () => {
+    cmdInput.value = "";
+    renderCmdResults("");
+    positionMobileModal(document.getElementById("cmdModal"), false);
+  });
 
   document.getElementById("searchInput").oninput = renderMarket;
   document.getElementById("sortSelect").onchange = renderMarket;
@@ -2140,10 +2275,18 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.getElementById("rankingSearchInput").oninput = renderRankings;
-  document.getElementById("swapSearchInput").oninput = () => {
+  const swapInput = document.getElementById("swapSearchInput");
+  swapInput.oninput = () => {
+    document.getElementById("replaceOptions").scrollTop = 0;
     renderSwapOptionsList();
     positionMobileModal(document.getElementById("replaceModal"), false);
   };
+  document.getElementById("swapClearBtn")?.addEventListener("click", () => {
+    swapInput.value = "";
+    document.getElementById("replaceOptions").scrollTop = 0;
+    renderSwapOptionsList();
+    positionMobileModal(document.getElementById("replaceModal"), false);
+  });
 
   document.getElementById("spinBtn").onclick = handleSpinClick;
   document.getElementById("wheelHubBtn").onclick = handleSpinClick;
@@ -2181,14 +2324,38 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.addEventListener("keydown", (e) => {
+    const activeLayer = getActiveOverlay();
     const inField = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "");
-    if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") || (e.key === "/" && !inField)) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      if (activeLayer?.id === "cmdModal") closeModal("cmdModal");
+      else openCmdModal();
+      return;
+    }
+    if (e.key === "/" && !inField && !activeLayer) {
       e.preventDefault();
       openCmdModal();
+      return;
     }
     if (e.key === "Escape") {
       toggleCredsPopover(false);
-      ["authModal", "replaceModal", "profileModal", "playerModal", "cmdModal"].forEach(closeModal);
+      OVERLAY_IDS.forEach(closeModal);
+      return;
+    }
+    if (e.key === "Tab" && activeLayer) {
+      const focusables = [...activeLayer.querySelectorAll(
+        'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+      )].filter(el => el.offsetParent !== null);
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !activeLayer.contains(document.activeElement))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !activeLayer.contains(document.activeElement))) {
+        e.preventDefault();
+        first.focus();
+      }
     }
   });
 

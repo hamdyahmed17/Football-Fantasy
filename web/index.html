@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20" />
+  <link rel="stylesheet" href="style.css?v=21" />
 </head>
 <body>
   <!-- EDITORIAL MASTHEAD HEADER -->
@@ -660,6 +660,7 @@
       <div class="cmd-head">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7.5"/><line x1="20" y1="20" x2="16.4" y2="16.4"/></svg>
         <input id="cmdSearchInput" type="text" placeholder="Search footballers, clubs, or pages..." autocomplete="off" />
+        <button type="button" id="cmdClearBtn" class="btn-link-muted hidden">Clear</button>
         <button type="button" class="close-btn" data-close="cmdModal" aria-label="Close">&times;</button>
       </div>
       <div id="cmdResults" class="cmd-list"></div>
@@ -708,6 +709,7 @@
         <div class="input-search compact" style="margin-top:10px">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7.5"/><line x1="20" y1="20" x2="16.4" y2="16.4"/></svg>
           <input id="swapSearchInput" type="text" placeholder="Filter replacements..." autocomplete="off" />
+          <button type="button" id="swapClearBtn" class="btn-link-muted hidden">Clear</button>
         </div>
       </div>
       <div id="replaceOptions" class="swap-list"></div>
@@ -727,7 +729,7 @@
   </div>
 
   <div id="toastContainer" class="toast-stack" aria-live="polite"></div>
-  <script src="engine.js?v=20"></script>
-  <script src="app.js?v=20"></script>
+  <script src="engine.js?v=21"></script>
+  <script src="app.js?v=21"></script>
 </body>
 </html>
