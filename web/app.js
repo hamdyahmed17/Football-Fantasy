@@ -30,43 +30,172 @@ const CLUB_COLORS = [
   { hex: "#d6457b", fg: "#ffffff" }  // 14. Inter Miami
 ];
 
+const SQUAD_SIZE = 11;
+const DEFAULT_FORMATION = "4-3-3";
+const PLANS_STORAGE_KEY = "pitchxi_plans_v2";
+
+// Authentic PES-style tactical roles & per-role pitch movement boundaries (%)
+// x: 0 (left touchline) -> 100 (right touchline)
+// y: 0 (opponent goal line) -> 100 (own goal line)
+const PES_ROLES = {
+  GK:  { code: "GK",  name: "Goalkeeper",           group: "GK",  limits: { minX: 40, maxX: 60, minY: 87, maxY: 92 }, defaultPos: { x: 50, y: 90 } },
+  CB:  { code: "CB",  name: "Center Back",          group: "DEF", limits: { minX: 24, maxX: 76, minY: 63, maxY: 81 }, defaultPos: { x: 50, y: 74 } },
+  LB:  { code: "LB",  name: "Left Back",            group: "DEF", limits: { minX: 9,  maxX: 28, minY: 52, maxY: 79 }, defaultPos: { x: 14, y: 68 } },
+  RB:  { code: "RB",  name: "Right Back",           group: "DEF", limits: { minX: 72, maxX: 91, minY: 52, maxY: 79 }, defaultPos: { x: 86, y: 68 } },
+  DMF: { code: "DMF", name: "Defensive Midfielder", group: "MID", limits: { minX: 24, maxX: 76, minY: 48, maxY: 66 }, defaultPos: { x: 50, y: 55 } },
+  CMF: { code: "CMF", name: "Central Midfielder",   group: "MID", limits: { minX: 22, maxX: 78, minY: 36, maxY: 59 }, defaultPos: { x: 50, y: 46 } },
+  LMF: { code: "LMF", name: "Left Midfielder",      group: "MID", limits: { minX: 9,  maxX: 28, minY: 30, maxY: 59 }, defaultPos: { x: 14, y: 44 } },
+  RMF: { code: "RMF", name: "Right Midfielder",     group: "MID", limits: { minX: 72, maxX: 91, minY: 30, maxY: 59 }, defaultPos: { x: 86, y: 44 } },
+  AMF: { code: "AMF", name: "Attacking Midfielder", group: "MID", limits: { minX: 22, maxX: 78, minY: 25, maxY: 45 }, defaultPos: { x: 50, y: 33 } },
+  LWF: { code: "LWF", name: "Left Winger",          group: "FWD", limits: { minX: 9,  maxX: 31, minY: 11, maxY: 34 }, defaultPos: { x: 18, y: 21 } },
+  RWF: { code: "RWF", name: "Right Winger",         group: "FWD", limits: { minX: 69, maxX: 91, minY: 11, maxY: 34 }, defaultPos: { x: 82, y: 21 } },
+  SS:  { code: "SS",  name: "Second Striker",       group: "FWD", limits: { minX: 22, maxX: 78, minY: 16, maxY: 32 }, defaultPos: { x: 50, y: 23 } },
+  CF:  { code: "CF",  name: "Center Forward",       group: "FWD", limits: { minX: 24, maxX: 76, minY: 10, maxY: 25 }, defaultPos: { x: 50, y: 14 } }
+};
+
+const OUTFIELD_ROLE_GROUPS = [
+  { group: "FWD", label: "ATT", roles: ["CF", "SS", "LWF", "RWF"] },
+  { group: "MID", label: "MID", roles: ["AMF", "CMF", "LMF", "RMF", "DMF"] },
+  { group: "DEF", label: "DEF", roles: ["LB", "CB", "RB"] }
+];
+
+// All 11-a-side formations (index 0..9 = outfield, index 10 = GK)
 const FORMATIONS = {
-  "2-1-1": {
-    label: "2-1-1 Balanced",
-    rows: [
-      [{ idx: 0, pos: "FWD" }],
-      [{ idx: 1, pos: "MID" }],
-      [{ idx: 2, pos: "DEF" }, { idx: 3, pos: "DEF" }],
-      [{ idx: 4, pos: "GK" }]
+  "4-3-3": {
+    label: "4-3-3 Attack",
+    slots: [
+      { role: "LWF", x: 18, y: 21 },
+      { role: "CF",  x: 50, y: 14 },
+      { role: "RWF", x: 82, y: 21 },
+      { role: "CMF", x: 29, y: 44 },
+      { role: "DMF", x: 50, y: 54 },
+      { role: "CMF", x: 71, y: 44 },
+      { role: "LB",  x: 14, y: 68 },
+      { role: "CB",  x: 38, y: 74 },
+      { role: "CB",  x: 62, y: 74 },
+      { role: "RB",  x: 86, y: 68 },
+      { role: "GK",  x: 50, y: 90 }
     ]
   },
-  "1-2-1": {
-    label: "1-2-1 Diamond",
-    rows: [
-      [{ idx: 0, pos: "FWD" }],
-      [{ idx: 1, pos: "MID" }, { idx: 2, pos: "MID" }],
-      [{ idx: 3, pos: "DEF" }],
-      [{ idx: 4, pos: "GK" }]
+  "4-4-2": {
+    label: "4-4-2 Classic",
+    slots: [
+      { role: "CF",  x: 37, y: 16 },
+      { role: "CF",  x: 63, y: 16 },
+      { role: "LMF", x: 14, y: 43 },
+      { role: "CMF", x: 38, y: 47 },
+      { role: "CMF", x: 62, y: 47 },
+      { role: "RMF", x: 86, y: 43 },
+      { role: "LB",  x: 14, y: 69 },
+      { role: "CB",  x: 38, y: 74 },
+      { role: "CB",  x: 62, y: 74 },
+      { role: "RB",  x: 86, y: 69 },
+      { role: "GK",  x: 50, y: 90 }
     ]
   },
-  "1-1-2": {
-    label: "1-1-2 Attack",
-    rows: [
-      [{ idx: 0, pos: "FWD" }, { idx: 1, pos: "FWD" }],
-      [{ idx: 2, pos: "MID" }],
-      [{ idx: 3, pos: "DEF" }],
-      [{ idx: 4, pos: "GK" }]
+  "4-2-3-1": {
+    label: "4-2-3-1 Control",
+    slots: [
+      { role: "CF",  x: 50, y: 14 },
+      { role: "LWF", x: 17, y: 30 },
+      { role: "AMF", x: 50, y: 32 },
+      { role: "RWF", x: 83, y: 30 },
+      { role: "DMF", x: 37, y: 52 },
+      { role: "DMF", x: 63, y: 52 },
+      { role: "LB",  x: 14, y: 69 },
+      { role: "CB",  x: 38, y: 74 },
+      { role: "CB",  x: 62, y: 74 },
+      { role: "RB",  x: 86, y: 69 },
+      { role: "GK",  x: 50, y: 90 }
     ]
   },
-  "2-0-2": {
-    label: "2-0-2 Direct",
-    rows: [
-      [{ idx: 0, pos: "FWD" }, { idx: 1, pos: "FWD" }],
-      [{ idx: 2, pos: "DEF" }, { idx: 3, pos: "DEF" }],
-      [{ idx: 4, pos: "GK" }]
+  "3-5-2": {
+    label: "3-5-2 Wing-Backs",
+    slots: [
+      { role: "CF",  x: 37, y: 16 },
+      { role: "CF",  x: 63, y: 16 },
+      { role: "LMF", x: 13, y: 45 },
+      { role: "CMF", x: 33, y: 41 },
+      { role: "DMF", x: 50, y: 54 },
+      { role: "CMF", x: 67, y: 41 },
+      { role: "RMF", x: 87, y: 45 },
+      { role: "CB",  x: 26, y: 72 },
+      { role: "CB",  x: 50, y: 76 },
+      { role: "CB",  x: 74, y: 72 },
+      { role: "GK",  x: 50, y: 90 }
     ]
+  },
+  "3-4-3": {
+    label: "3-4-3 High Press",
+    slots: [
+      { role: "LWF", x: 18, y: 21 },
+      { role: "CF",  x: 50, y: 14 },
+      { role: "RWF", x: 82, y: 21 },
+      { role: "LMF", x: 14, y: 46 },
+      { role: "CMF", x: 38, y: 48 },
+      { role: "CMF", x: 62, y: 48 },
+      { role: "RMF", x: 86, y: 46 },
+      { role: "CB",  x: 26, y: 72 },
+      { role: "CB",  x: 50, y: 76 },
+      { role: "CB",  x: 74, y: 72 },
+      { role: "GK",  x: 50, y: 90 }
+    ]
+  },
+  "5-3-2": {
+    label: "5-3-2 Fortress",
+    slots: [
+      { role: "CF",  x: 37, y: 17 },
+      { role: "CF",  x: 63, y: 17 },
+      { role: "CMF", x: 30, y: 44 },
+      { role: "DMF", x: 50, y: 52 },
+      { role: "CMF", x: 70, y: 44 },
+      { role: "LB",  x: 12, y: 65 },
+      { role: "CB",  x: 31, y: 73 },
+      { role: "CB",  x: 50, y: 76 },
+      { role: "CB",  x: 69, y: 73 },
+      { role: "RB",  x: 88, y: 65 },
+      { role: "GK",  x: 50, y: 90 }
+    ]
+  },
+  "4-3-1-2": {
+    label: "4-3-1-2 Diamond",
+    slots: [
+      { role: "CF",  x: 37, y: 15 },
+      { role: "CF",  x: 63, y: 15 },
+      { role: "AMF", x: 50, y: 32 },
+      { role: "CMF", x: 26, y: 47 },
+      { role: "DMF", x: 50, y: 56 },
+      { role: "CMF", x: 74, y: 47 },
+      { role: "LB",  x: 14, y: 69 },
+      { role: "CB",  x: 38, y: 74 },
+      { role: "CB",  x: 62, y: 74 },
+      { role: "RB",  x: 86, y: 69 },
+      { role: "GK",  x: 50, y: 90 }
+    ]
+  },
+  "4-1-4-1": {
+    label: "4-1-4-1 Counter",
+    slots: [
+      { role: "CF",  x: 50, y: 14 },
+      { role: "LMF", x: 14, y: 37 },
+      { role: "CMF", x: 38, y: 39 },
+      { role: "CMF", x: 62, y: 39 },
+      { role: "RMF", x: 86, y: 37 },
+      { role: "DMF", x: 50, y: 55 },
+      { role: "LB",  x: 14, y: 70 },
+      { role: "CB",  x: 38, y: 75 },
+      { role: "CB",  x: 62, y: 75 },
+      { role: "RB",  x: 86, y: 70 },
+      { role: "GK",  x: 50, y: 90 }
+    ]
+  },
+  free: {
+    label: "Free Plan (Custom)",
+    isFree: true
   }
 };
+
+const PRESET_FORMATION_KEYS = Object.keys(FORMATIONS).filter(k => !FORMATIONS[k].isFree);
 
 let appState = null;
 let session = { role: "guest", playerId: null };
@@ -76,8 +205,9 @@ let selectedPosFilter = "all";
 let marketViewMode = "grid";
 let authMode = "login";
 let currentTheme = loadStored("pitchxi_theme_v1", "light");
-let playerPlans = loadStored("pitchxi_plans_v1", {});
+let playerPlans = loadStored(PLANS_STORAGE_KEY, {});
 let selectedMove = null;
+let selectedFreeSlot = null;
 let dragSource = null;
 let wheelRotation = 0;
 let spinning = false;
@@ -100,7 +230,7 @@ function loadStored(key, fallback) {
 function saveStored(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
 }
-function savePlans() { saveStored("pitchxi_plans_v1", playerPlans); }
+function savePlans() { saveStored(PLANS_STORAGE_KEY, playerPlans); }
 
 function applyTheme(theme) {
   currentTheme = theme === "dark" ? "dark" : "light";
@@ -121,22 +251,127 @@ function guessPosition(name) {
   return "FWD";
 }
 
-function formationSlotPositions(formationKey) {
-  const f = FORMATIONS[formationKey] || FORMATIONS["2-1-1"];
-  const map = new Array(5).fill("FWD");
-  for (const row of f.rows) for (const cell of row) map[cell.idx] = cell.pos;
-  return map;
+function guessPreferredRole(name) {
+  const n = String(name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (guessPosition(name) === "GK") return "GK";
+  if (/(hakimi|kounde|walker|arnold|carvajal)/.test(n)) return "RB";
+  if (/(robertson|theo|gvardiol)/.test(n)) return "LB";
+  if (guessPosition(name) === "DEF") return "CB";
+  if (/(busquets|xhaka|hojbjerg|rodri|rice)/.test(n)) return "DMF";
+  if (/(bellingham|musiala|wirtz|foden|odegaard|palmer|fernandes|de bruyne)/.test(n)) return "AMF";
+  if (/(pulisic)/.test(n)) return "LMF";
+  if (guessPosition(name) === "MID") return "CMF";
+  if (/(salah|yamal|saka|dembele|messi)/.test(n)) return "RWF";
+  if (/(leao|mane|mbappe)/.test(n)) return "LWF";
+  if (/(griezmann|alvarez)/.test(n)) return "SS";
+  return "CF";
 }
 
-function smartArrange(myFb, formationKey) {
-  const slotPos = formationSlotPositions(formationKey);
-  const slots = [null, null, null, null, null];
+function getRoleMeta(role) {
+  return PES_ROLES[role] || PES_ROLES.CMF;
+}
+
+function clampToRoleLimits(role, x, y) {
+  const { minX, maxX, minY, maxY } = getRoleMeta(role).limits;
+  const cx = Math.max(minX, Math.min(maxX, x));
+  const cy = Math.max(minY, Math.min(maxY, y));
+  const hitLimit = x < minX || x > maxX || y < minY || y > maxY;
+  return { x: Math.round(cx * 10) / 10, y: Math.round(cy * 10) / 10, hitLimit };
+}
+
+function cloneFormationLayout(formationKey) {
+  const cfg = FORMATIONS[formationKey] && !FORMATIONS[formationKey].isFree
+    ? FORMATIONS[formationKey]
+    : FORMATIONS[DEFAULT_FORMATION];
+  return cfg.slots.map(s => ({ role: s.role, x: s.x, y: s.y }));
+}
+
+function sanitizeFreeLayout(rawLayout, fallbackKey = DEFAULT_FORMATION) {
+  const fallback = cloneFormationLayout(fallbackKey);
+  if (!Array.isArray(rawLayout) || rawLayout.length !== SQUAD_SIZE) return fallback;
+  return rawLayout.map((item, i) => {
+    const role = i === SQUAD_SIZE - 1
+      ? "GK"
+      : (item && PES_ROLES[item.role] && item.role !== "GK" ? item.role : fallback[i].role);
+    const rx = Number.isFinite(Number(item?.x)) ? Number(item.x) : fallback[i].x;
+    const ry = Number.isFinite(Number(item?.y)) ? Number(item.y) : fallback[i].y;
+    const clamped = clampToRoleLimits(role, rx, ry);
+    return { role, x: clamped.x, y: clamped.y };
+  });
+}
+
+function getActiveLayout(plan) {
+  if (plan.formation === "free") {
+    if (!Array.isArray(plan.freeLayout) || plan.freeLayout.length !== SQUAD_SIZE) {
+      plan.freeLayout = cloneFormationLayout(plan.baseFormation || DEFAULT_FORMATION);
+    }
+    return plan.freeLayout;
+  }
+  const cfg = FORMATIONS[plan.formation] || FORMATIONS[DEFAULT_FORMATION];
+  return cfg.slots;
+}
+
+function computeDynamicShape(layout) {
+  let def = 0, mid = 0, fwd = 0;
+  for (let i = 0; i < SQUAD_SIZE - 1; i++) {
+    const grp = getRoleMeta(layout[i]?.role).group;
+    if (grp === "DEF") def++;
+    else if (grp === "MID") mid++;
+    else if (grp === "FWD") fwd++;
+  }
+  return `${def}-${mid}-${fwd}`;
+}
+
+function resolveOverlapInLimits(layout, targetIdx, x, y) {
+  const role = layout[targetIdx].role;
+  const lim = getRoleMeta(role).limits;
+  let cur = clampToRoleLimits(role, x, y);
+  const minDx = 12, minDy = 12.5;
+
+  const isClear = (cx, cy) => {
+    for (let i = 0; i < layout.length; i++) {
+      if (i === targetIdx) continue;
+      if (Math.abs(layout[i].x - cx) < minDx && Math.abs(layout[i].y - cy) < minDy) return false;
+    }
+    return true;
+  };
+
+  if (isClear(cur.x, cur.y)) return { x: cur.x, y: cur.y };
+
+  // Spiral search inside the role's PES limits for the nearest clean spot
+  const radii = [4, 8, 12, 16, 20];
+  const angles = 12;
+  for (const r of radii) {
+    for (let a = 0; a < angles; a++) {
+      const rad = (a * Math.PI * 2) / angles;
+      const cand = clampToRoleLimits(role, cur.x + Math.cos(rad) * r, cur.y + Math.sin(rad) * r);
+      if (cand.x >= lim.minX && cand.x <= lim.maxX && cand.y >= lim.minY && cand.y <= lim.maxY && isClear(cand.x, cand.y)) {
+        return { x: cand.x, y: cand.y };
+      }
+    }
+  }
+  return { x: cur.x, y: cur.y };
+}
+
+function smartArrange(myFb, layout) {
+  const slots = new Array(SQUAD_SIZE).fill(null);
   const remaining = [...myFb];
-  for (let i = 0; i < 5; i++) {
-    const idx = remaining.findIndex(f => guessPosition(f.name) === slotPos[i]);
+
+  // Pass 1: exact PES role match
+  for (let i = 0; i < SQUAD_SIZE; i++) {
+    const role = layout[i].role;
+    const idx = remaining.findIndex(f => guessPreferredRole(f.name) === role);
     if (idx !== -1) { slots[i] = remaining[idx].id; remaining.splice(idx, 1); }
   }
-  for (let i = 0; i < 5; i++) {
+  // Pass 2: broad role group match (GK / DEF / MID / FWD)
+  for (let i = 0; i < SQUAD_SIZE; i++) {
+    if (slots[i] !== null) continue;
+    const grp = getRoleMeta(layout[i].role).group;
+    const idx = remaining.findIndex(f => guessPosition(f.name) === grp);
+    if (idx !== -1) { slots[i] = remaining[idx].id; remaining.splice(idx, 1); }
+  }
+  // Pass 3: fill any remaining open slots
+  for (let i = 0; i < SQUAD_SIZE; i++) {
     if (slots[i] === null && remaining.length > 0) slots[i] = remaining.shift().id;
   }
   return slots;
@@ -147,25 +382,46 @@ function getSyncedPlan(me, allFb) {
   const ownedSet = new Set(me.teamIds);
   let plan = playerPlans[me.id];
 
-  if (!plan || !FORMATIONS[plan.formation] || !Array.isArray(plan.slots) || plan.slots.length !== 5) {
-    plan = { formation: "2-1-1", slots: smartArrange(myFb, "2-1-1"), knownIds: [...me.teamIds] };
+  if (!plan || !FORMATIONS[plan.formation] || !Array.isArray(plan.slots) || plan.slots.length !== SQUAD_SIZE) {
+    const initLayout = cloneFormationLayout(DEFAULT_FORMATION);
+    plan = {
+      formation: DEFAULT_FORMATION,
+      baseFormation: DEFAULT_FORMATION,
+      slots: smartArrange(myFb, initLayout),
+      freeLayout: initLayout,
+      knownIds: [...me.teamIds]
+    };
     playerPlans[me.id] = plan;
     savePlans();
     return plan;
   }
 
   let changed = false;
-  for (let i = 0; i < 5; i++) {
+  if (!plan.baseFormation || !FORMATIONS[plan.baseFormation] || FORMATIONS[plan.baseFormation].isFree) {
+    plan.baseFormation = !FORMATIONS[plan.formation].isFree ? plan.formation : DEFAULT_FORMATION;
+    changed = true;
+  }
+  if (!Array.isArray(plan.freeLayout) || plan.freeLayout.length !== SQUAD_SIZE) {
+    plan.freeLayout = cloneFormationLayout(plan.baseFormation);
+    changed = true;
+  } else {
+    plan.freeLayout = sanitizeFreeLayout(plan.freeLayout, plan.baseFormation);
+  }
+
+  for (let i = 0; i < SQUAD_SIZE; i++) {
     if (plan.slots[i] !== null && !ownedSet.has(plan.slots[i])) { plan.slots[i] = null; changed = true; }
   }
+
+  const layout = getActiveLayout(plan);
   const knownSet = new Set(plan.knownIds || []);
   const onPitchSet = new Set(plan.slots.filter(id => id !== null));
   const newIds = me.teamIds.filter(id => !knownSet.has(id) && !onPitchSet.has(id));
-  const slotPos = formationSlotPositions(plan.formation);
   for (const nid of newIds) {
     const fb = allFb.find(f => f.id === nid);
-    const pref = fb ? guessPosition(fb.name) : "FWD";
-    let targetIdx = plan.slots.findIndex((v, i) => v === null && slotPos[i] === pref);
+    const prefRole = fb ? guessPreferredRole(fb.name) : "CF";
+    const prefGroup = fb ? guessPosition(fb.name) : "FWD";
+    let targetIdx = plan.slots.findIndex((v, i) => v === null && layout[i].role === prefRole);
+    if (targetIdx === -1) targetIdx = plan.slots.findIndex((v, i) => v === null && getRoleMeta(layout[i].role).group === prefGroup);
     if (targetIdx === -1) targetIdx = plan.slots.indexOf(null);
     if (targetIdx !== -1) { plan.slots[targetIdx] = nid; changed = true; }
   }
@@ -480,7 +736,7 @@ function renderMasthead() {
     const el = document.getElementById(id);
     if (!el) return;
     el.classList.toggle("hidden", !me);
-    if (me) el.textContent = `${me.teamIds.length}/5`;
+    if (me) el.textContent = `${me.teamIds.length}/${SQUAD_SIZE}`;
   });
   ["topSpinBadge", "dockSpinBadge"].forEach(id => {
     const el = document.getElementById(id);
@@ -533,7 +789,7 @@ function renderHome() {
 
   const secBtn = document.getElementById("heroSecondaryBtn");
   if (me) {
-    secBtn.innerHTML = `<span>Manage lineup (${me.teamIds.length}/5)</span>`;
+    secBtn.innerHTML = `<span>Manage lineup (${me.teamIds.length}/${SQUAD_SIZE})</span>`;
     secBtn.onclick = () => switchPage("pitch");
   } else if (session.role === "admin") {
     secBtn.innerHTML = `<span>Open admin studio</span>`;
@@ -558,7 +814,7 @@ function renderHome() {
     <div class="caption-col">
       <small>Table Leader</small>
       <strong>${leader ? escHtml(leader.username) : "No leader yet"}</strong>
-      <span>${leader ? `${leader.points} pts · ${fmtCompact(leader.budget)} left` : "Sign 5+ players to qualify"}</span>
+      <span>${leader ? `${leader.points} pts · ${fmtCompact(leader.budget)} left` : `Sign ${SQUAD_SIZE}+ players to qualify`}</span>
     </div>
     <div class="caption-col">
       <small>Highest Valuation</small>
@@ -628,7 +884,7 @@ function renderHome() {
       : `<button type="button" class="btn btn-ink btn-sm" id="homeQualifyBtn">Register</button>`;
     standingsEl.innerHTML = `
       <div class="empty-callout">
-        <p>No managers have qualified yet. Sign at least <strong>5 footballers</strong> to enter the championship table.</p>
+        <p>No managers have qualified yet. Sign at least <strong>${SQUAD_SIZE} footballers</strong> to enter the championship table.</p>
         ${emptyAction}
       </div>`;
     document.getElementById("homeQualifyBtn").onclick = () => me ? switchPage("market") : openAuthModal("register");
@@ -703,7 +959,7 @@ function renderMarket() {
     strip.innerHTML = `
       <div class="manager-kpis">
         <div class="manager-kpi"><small>Available Budget</small><strong class="forest-text">$${fmt(me.budget)}</strong></div>
-        <div class="manager-kpi"><small>Squad Size</small><strong>${me.teamIds.length} / 5+</strong></div>
+        <div class="manager-kpi"><small>Squad Size</small><strong>${me.teamIds.length} / ${SQUAD_SIZE}+</strong></div>
         <div class="manager-kpi"><small>Points</small><strong>${me.points} pts</strong></div>
       </div>
       <button type="button" class="btn btn-outline btn-sm" id="marketGoPitchBtn">Manage lineup &rarr;</button>
@@ -971,22 +1227,23 @@ function openPlayerDrawer(fid) {
   openOverlay("playerModal");
 }
 
-/* ---------- PAGE 3: LINEUP (PHOTOGRAPHIC TURF PITCH) ---------- */
+/* ---------- PAGE 3: LINEUP (PHOTOGRAPHIC TURF PITCH + PES FREE PLAN) ---------- */
 function executeMove(me, plan, source, target, allFb) {
   if (!source || !target) return;
-  const slotPos = formationSlotPositions(plan.formation);
+  const layout = getActiveLayout(plan);
+  const roleAt = (i) => layout[i]?.role || "SLOT";
   const nameOf = (fid) => { const f = allFb.find(x => x.id === fid); return f ? f.name : "Player"; };
 
   if (source.type === "slot" && target.type === "slot") {
     if (source.index === target.index) return;
     const a = plan.slots[source.index], b = plan.slots[target.index];
     plan.slots[source.index] = b; plan.slots[target.index] = a;
-    if (a !== null && b !== null) toast(`Swapped ${nameOf(a)} (${slotPos[target.index]}) and ${nameOf(b)} (${slotPos[source.index]})`);
-    else if (a !== null) toast(`Moved ${nameOf(a)} to ${slotPos[target.index]}`);
+    if (a !== null && b !== null) toast(`Swapped ${nameOf(a)} (${roleAt(target.index)}) and ${nameOf(b)} (${roleAt(source.index)})`);
+    else if (a !== null) toast(`Moved ${nameOf(a)} to ${roleAt(target.index)}`);
   } else if (source.type === "bench" && target.type === "slot") {
     const prev = plan.slots[target.index];
     plan.slots[target.index] = source.fid;
-    toast(prev !== null ? `Substituted ${nameOf(source.fid)} for ${nameOf(prev)}` : `Placed ${nameOf(source.fid)} at ${slotPos[target.index]}`);
+    toast(prev !== null ? `Substituted ${nameOf(source.fid)} for ${nameOf(prev)}` : `Placed ${nameOf(source.fid)} at ${roleAt(target.index)}`);
   } else if (source.type === "slot" && target.type === "bench") {
     const prev = plan.slots[source.index];
     if (target.fid) {
@@ -1002,6 +1259,23 @@ function executeMove(me, plan, source, target, allFb) {
   renderPitchView();
 }
 
+function updateRoleLimitZoneEl(zoneEl, labelEl, role, atLimit = false) {
+  if (!zoneEl || !labelEl) return;
+  if (!role) {
+    zoneEl.classList.add("hidden");
+    zoneEl.classList.remove("at-limit");
+    return;
+  }
+  const meta = getRoleMeta(role);
+  const lim = meta.limits;
+  zoneEl.style.left = `${lim.minX}%`;
+  zoneEl.style.top = `${lim.minY}%`;
+  zoneEl.style.width = `${lim.maxX - lim.minX}%`;
+  zoneEl.style.height = `${lim.maxY - lim.minY}%`;
+  zoneEl.className = `role-limit-zone group-${meta.group.toLowerCase()}${atLimit ? " at-limit" : ""}`;
+  labelEl.textContent = atLimit ? `${meta.code} LIMIT` : `${meta.code} ZONE`;
+}
+
 function renderPitchView() {
   const me = getCurrentPlayer();
   const actionsEl = document.getElementById("pitchHeaderActions");
@@ -1013,7 +1287,7 @@ function renderPitchView() {
       <div class="surface-box" style="max-width:520px;margin:28px auto;text-align:center;padding:42px 26px">
         <span class="mono-pill">Manager required</span>
         <h2 style="margin-top:12px">Sign in to manage your lineup</h2>
-        <p class="body-muted" style="margin:8px 0 22px">Register with a $100,000 budget or sign in to select formations and arrange your starting five on the pitch.</p>
+        <p class="body-muted" style="margin:8px 0 22px">Register with a $220,000 budget or sign in to choose your game plan and arrange your starting eleven on the pitch.</p>
         <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
           <button type="button" class="btn btn-ink" id="pitchLoginBtn">Sign in</button>
           <button type="button" class="btn btn-outline" id="pitchRegBtn">Create account</button>
@@ -1026,7 +1300,7 @@ function renderPitchView() {
 
   actionsEl.innerHTML = `
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <span class="mono-pill ${me.teamIds.length >= 5 ? "forest" : ""}">${me.teamIds.length >= 5 ? "Qualified squad" : `Need ${5 - me.teamIds.length} more`}</span>
+      <span class="mono-pill ${me.teamIds.length >= SQUAD_SIZE ? "forest" : ""}">${me.teamIds.length >= SQUAD_SIZE ? "Qualified XI" : `Need ${SQUAD_SIZE - me.teamIds.length} more`}</span>
       <button type="button" class="btn btn-ink btn-sm" id="pitchBuyMoreBtn">+ Sign players</button>
     </div>`;
   document.getElementById("pitchBuyMoreBtn").onclick = () => switchPage("market");
@@ -1035,61 +1309,117 @@ function renderPitchView() {
   const myFb = me.teamIds.map(id => allFb.find(f => f.id === id)).filter(Boolean);
   const squadVal = myFb.reduce((s, f) => s + f.price, 0);
   const plan = getSyncedPlan(me, allFb);
-  const formation = FORMATIONS[plan.formation] || FORMATIONS["2-1-1"];
-  const slotPos = formationSlotPositions(plan.formation);
+  const isFree = plan.formation === "free";
+  if (!isFree) selectedFreeSlot = null;
+  if (selectedFreeSlot !== null && (selectedFreeSlot < 0 || selectedFreeSlot >= SQUAD_SIZE)) {
+    selectedFreeSlot = null;
+  }
+
+  const layout = getActiveLayout(plan);
+  const dynamicShape = computeDynamicShape(layout);
   const onPitchIds = new Set(plan.slots.filter(id => id !== null));
   const benchFb = myFb.filter(f => !onPitchIds.has(f.id));
-  const getPosLabel = (fid) => { const idx = plan.slots.indexOf(fid); return idx !== -1 ? slotPos[idx] : "BENCH"; };
+  const getPosLabel = (fid) => { const idx = plan.slots.indexOf(fid); return idx !== -1 ? layout[idx].role : "BENCH"; };
+  const getPosGroupClass = (fid) => {
+    const idx = plan.slots.indexOf(fid);
+    return idx !== -1 ? `role-${getRoleMeta(layout[idx].role).group.toLowerCase()}` : "";
+  };
 
-  let moveHtml = "";
+  let noticeHtml = "";
   if (selectedMove) {
     const movingId = selectedMove.type === "slot" ? plan.slots[selectedMove.index] : selectedMove.fid;
     const movingFb = allFb.find(f => f.id === movingId);
     if (movingFb) {
-      moveHtml = `
+      noticeHtml = `
         <div class="move-notice">
-          <span>Moving <strong>${escHtml(movingFb.name)}</strong> &mdash; select any slot on the pitch or bench to swap.</span>
+          <span>Swapping <strong>${escHtml(movingFb.name)}</strong> &mdash; select any slot on the pitch or bench to swap.</span>
           <button type="button" class="btn btn-outline btn-sm" id="cancelMoveBtn">Cancel</button>
         </div>`;
     } else selectedMove = null;
+  } else if (isFree && selectedFreeSlot !== null) {
+    const slotMeta = layout[selectedFreeSlot];
+    const roleMeta = getRoleMeta(slotMeta.role);
+    const fid = plan.slots[selectedFreeSlot];
+    const slotPlayer = fid !== null ? allFb.find(x => x.id === fid) : null;
+    const isGkSlot = selectedFreeSlot === SQUAD_SIZE - 1;
+    noticeHtml = `
+      <div class="free-inspector-bar">
+        <div class="free-inspector-top">
+          <div class="free-inspector-id">
+            <span class="role-badge role-${roleMeta.group.toLowerCase()}">${roleMeta.code}</span>
+            <div>
+              <strong>${slotPlayer ? escHtml(slotPlayer.name) : `Open ${roleMeta.code} slot`}</strong>
+              <span class="free-inspector-sub">${escHtml(roleMeta.name)} &middot; ${isGkSlot ? "Locked inside goal area" : `Drag inside ${roleMeta.code} limit`}</span>
+            </div>
+          </div>
+          <div class="free-inspector-actions">
+            ${slotPlayer ? `<button type="button" class="btn btn-outline btn-sm" id="freeSwapSlotBtn">Swap player</button>` : `<button type="button" class="btn btn-outline btn-sm" id="freeSignSlotBtn">Sign player</button>`}
+            ${slotPlayer ? `<button type="button" class="btn btn-outline btn-sm" id="freeBenchSlotBtn">Bench</button>` : ""}
+            <button type="button" class="btn btn-ink btn-sm" id="freeDoneSlotBtn">Done</button>
+          </div>
+        </div>
+        ${isGkSlot
+          ? `<p class="free-gk-note">Goalkeeper is restricted to the goal box (PES rule). Drag gently inside the gold zone or swap another keeper in.</p>`
+          : `<div class="free-role-groups">
+              ${OUTFIELD_ROLE_GROUPS.map(g => `
+                <div class="free-role-group">
+                  <span class="free-role-group-label group-${g.group.toLowerCase()}">${g.label}</span>
+                  <div class="free-role-pills">
+                    ${g.roles.map(r => `
+                      <button type="button" class="role-pick-btn group-${g.group.toLowerCase()} ${slotMeta.role === r ? "active" : ""}" data-set-role="${r}" title="${escHtml(PES_ROLES[r].name)}">${r}</button>
+                    `).join("")}
+                  </div>
+                </div>
+              `).join("")}
+            </div>`}
+      </div>`;
+  } else if (isFree) {
+    noticeHtml = `
+      <div class="free-plan-hint">
+        <span class="mono-pill forest">PES Free Plan</span>
+        <span>Drag any player on the pitch within their role moving limit, or tap a player to switch tactical role.</span>
+      </div>`;
   }
 
-  const renderSlot = (cell) => {
-    const fid = plan.slots[cell.idx];
+  const renderSlot = (slotDef, idx) => {
+    const fid = plan.slots[idx];
     const f = fid !== null ? allFb.find(x => x.id === fid) : null;
-    const isGk = cell.pos === "GK";
+    const roleMeta = getRoleMeta(slotDef.role);
+    const roleClass = `role-${roleMeta.group.toLowerCase()}`;
+    const isMoveSelected = selectedMove && selectedMove.type === "slot" && selectedMove.index === idx;
+    const isFreeSelected = isFree && selectedFreeSlot === idx && !selectedMove;
+    const posStyle = `left:${slotDef.x}%;top:${slotDef.y}%`;
 
     if (!f) {
       return `
-        <div class="pitch-token empty-slot" data-slot-idx="${cell.idx}">
+        <div class="pitch-token empty-slot ${isFreeSelected ? "free-selected" : ""}" style="${posStyle}" draggable="false" data-slot-idx="${idx}" data-role="${slotDef.role}">
           <div class="token-disc empty">
             <span>${selectedMove ? "↓" : "+"}</span>
-            <span class="token-pos-pill ${isGk ? "gk" : ""}">${cell.pos}</span>
+            <span class="token-pos-pill ${roleClass}">${slotDef.role}</span>
           </div>
           <div class="token-label">
-            <div class="token-name">${selectedMove ? `Place at ${cell.pos}` : `Open ${cell.pos}`}</div>
-            <div class="token-sub">${selectedMove ? "Tap to move" : "Sign or drop"}</div>
+            <div class="token-name">${selectedMove ? `Place ${slotDef.role}` : `Open ${slotDef.role}`}</div>
+            <div class="token-sub">${isFree ? "Drag / Tap" : (selectedMove ? "Tap to move" : "Sign or drop")}</div>
           </div>
         </div>`;
     }
 
-    const isSelected = selectedMove && selectedMove.type === "slot" && selectedMove.index === cell.idx;
     const club = clubStyle(f.teamId);
     const photo = playerPhotoUrl(f.name);
     return `
-      <div class="pitch-token filled-slot ${isSelected ? "selected" : ""}" draggable="true" data-slot-idx="${cell.idx}" data-fid="${f.id}">
-        <div class="token-disc" style="background:${club.hex};color:${club.fg};border-color:${club.hex};box-shadow:0 0 0 2px #ffffff, 0 8px 20px rgba(0,0,0,0.42)">
-          ${photo ? `<img class="token-photo" src="${photo}" alt="${escHtml(f.name)}" />` : `<span>${f.id}</span>`}
-          <span class="token-pos-pill ${isGk ? "gk" : ""}">${cell.pos}</span>
+      <div class="pitch-token filled-slot ${isMoveSelected ? "selected" : ""} ${isFreeSelected ? "free-selected" : ""}" style="${posStyle}" draggable="${isFree ? "false" : "true"}" data-slot-idx="${idx}" data-fid="${f.id}" data-role="${slotDef.role}">
+        <div class="token-disc" style="background:${club.hex};color:${club.fg};border-color:${club.hex};box-shadow:0 0 0 2px #ffffff, 0 6px 16px rgba(0,0,0,0.42)">
+          ${photo ? `<img class="token-photo" src="${photo}" alt="${escHtml(f.name)}" draggable="false" />` : `<span>${f.id}</span>`}
+          <span class="token-pos-pill ${roleClass}">${slotDef.role}</span>
         </div>
         <div class="token-label">
           <div class="token-name">${escHtml(f.name)}</div>
-          <div class="token-sub">${f.points} pts &middot; ${fmtCompact(f.price)}</div>
+          <div class="token-sub">${f.points} pts</div>
         </div>
       </div>`;
   };
 
-  const rowsHtml = formation.rows.map(row => `<div class="pitch-row">${row.map(renderSlot).join("")}</div>`).join("");
+  const tokensHtml = layout.map((slotDef, idx) => renderSlot(slotDef, idx)).join("");
   const orderedRoster = [
     ...plan.slots.map((id, i) => ({ id, slotIdx: i })).filter(x => x.id !== null),
     ...benchFb.map(f => ({ id: f.id, slotIdx: -1 }))
@@ -1100,31 +1430,49 @@ function renderPitchView() {
       <div class="kpi-quad-cell"><small>Budget Left</small><strong class="forest-text">$${fmt(me.budget)}</strong></div>
       <div class="kpi-quad-cell"><small>Squad Value</small><strong>$${fmt(squadVal)}</strong></div>
       <div class="kpi-quad-cell"><small>Season Points</small><strong>${me.points} pts</strong></div>
-      <div class="kpi-quad-cell"><small>On Pitch</small><strong>${onPitchIds.size} / 5</strong></div>
+      <div class="kpi-quad-cell"><small>On Pitch</small><strong>${onPitchIds.size} / ${SQUAD_SIZE}</strong></div>
     </div>
 
     <div class="formation-toolbar">
-      <div class="formation-list">
-        <span class="mono-label" style="margin-right:6px">FORMATION</span>
-        ${Object.entries(FORMATIONS).map(([key, cfg]) =>
-          `<button type="button" class="chip-btn ${plan.formation === key ? "active" : ""}" data-formation="${key}">${cfg.label}</button>`
-        ).join("")}
+      <div class="formation-picker">
+        <label class="mono-label" for="formationSelect">GAME PLAN</label>
+        <div class="select-wrap formation-select-wrap">
+          <select id="formationSelect" class="select-ctrl" aria-label="Select tactical game plan">
+            <optgroup label="11-a-Side Formations">
+              ${PRESET_FORMATION_KEYS.map(key =>
+                `<option value="${key}" ${plan.formation === key ? "selected" : ""}>${escHtml(FORMATIONS[key].label)}</option>`
+              ).join("")}
+            </optgroup>
+            <optgroup label="Custom Tactics">
+              <option value="free" ${isFree ? "selected" : ""}>Free Plan (PES Custom)</option>
+            </optgroup>
+          </select>
+        </div>
+        ${isFree
+          ? `<span class="mono-pill forest">FREE &middot; ${dynamicShape}</span>`
+          : `<span class="mono-pill">${plan.formation}</span>`}
       </div>
-      <button type="button" class="btn btn-outline btn-sm" id="autoArrangeBtn">Auto-arrange</button>
+      <div class="formation-actions">
+        ${isFree ? `<button type="button" class="btn btn-outline btn-sm" id="resetFreeBtn">Reset to ${escHtml(plan.baseFormation || DEFAULT_FORMATION)}</button>` : ""}
+        <button type="button" class="btn btn-outline btn-sm" id="autoArrangeBtn">Auto-arrange</button>
+      </div>
     </div>
 
-    ${moveHtml}
+    ${noticeHtml}
 
     <div class="pitch-split">
-      <div class="pitch-field">
+      <div class="pitch-field ${isFree ? "free-mode" : ""}" id="tacticalPitch">
         <div class="field-lines"></div>
         <div class="field-spot"></div>
         <div class="box-top"></div>
         <div class="box-bottom"></div>
-        ${rowsHtml}
+        <div id="roleLimitZone" class="role-limit-zone hidden" aria-hidden="true">
+          <span id="roleLimitLabel" class="role-limit-label"></span>
+        </div>
+        ${tokensHtml}
       </div>
 
-      <div class="surface-box">
+      <div class="surface-box roster-panel">
         <div class="section-bar compact">
           <div>
             <span class="mono-label">SQUAD LIST</span>
@@ -1132,12 +1480,13 @@ function renderPitchView() {
           </div>
           <span class="mono-pill">${myFb.length} players</span>
         </div>
-        <p class="body-muted" style="font-size:0.82rem">Drag or tap any player to change position on the pitch.</p>
+        <p class="body-muted" style="font-size:0.82rem">${isFree ? "Drag or tap a squad player to swap onto any custom slot on the pitch." : "Drag or tap any player to change position on the pitch."}</p>
         <div class="roster-list">
           ${orderedRoster.length === 0 ? `<p class="body-muted">No players signed yet.</p>` : orderedRoster.map(item => {
             const f = allFb.find(x => x.id === item.id);
             if (!f) return "";
             const posLbl = getPosLabel(f.id);
+            const posCls = getPosGroupClass(f.id);
             const isSel = selectedMove && ((selectedMove.type === "slot" && selectedMove.index === item.slotIdx) || (selectedMove.type === "bench" && selectedMove.fid === f.id));
             return `
               <div class="roster-item ${isSel ? "active" : ""}" draggable="true" data-slot-idx="${item.slotIdx}" data-fid="${f.id}">
@@ -1145,7 +1494,7 @@ function renderPitchView() {
                   ${playerThumbHtml(f, true)}
                   <div class="roster-meta">
                     <div class="roster-top-row">
-                      <span class="pos-tag-flat">${posLbl}</span>
+                      <span class="pos-tag-flat ${posCls}">${posLbl}</span>
                       <strong>${escHtml(f.name)}</strong>
                     </div>
                     <div class="body-muted" style="font-size:0.76rem;margin-top:2px">${escHtml(f.teamName)} &middot; ${f.points} pts &middot; $${fmt(f.price)}</div>
@@ -1164,36 +1513,228 @@ function renderPitchView() {
       </div>
     </div>`;
 
-  contentEl.querySelectorAll("[data-formation]").forEach(btn => {
+  const pitchEl = document.getElementById("tacticalPitch");
+  const zoneEl = document.getElementById("roleLimitZone");
+  const labelEl = document.getElementById("roleLimitLabel");
+
+  if (isFree && selectedFreeSlot !== null && !selectedMove) {
+    updateRoleLimitZoneEl(zoneEl, labelEl, layout[selectedFreeSlot].role, false);
+  }
+
+  // Game Plan dropdown choice list
+  document.getElementById("formationSelect").onchange = (e) => {
+    const nextKey = e.target.value;
+    if (!FORMATIONS[nextKey]) return;
+    if (nextKey === "free") {
+      if (plan.formation !== "free") {
+        plan.baseFormation = plan.formation;
+        if (!plan.freeCustomized) {
+          plan.freeLayout = cloneFormationLayout(plan.baseFormation);
+        }
+      }
+      plan.formation = "free";
+      selectedMove = null;
+      selectedFreeSlot = null;
+      savePlans();
+      toast("Free Plan active — drag players within their PES role limits or tap to change roles.");
+    } else {
+      const currentStarters = plan.slots
+        .filter(id => id !== null)
+        .map(id => allFb.find(f => f.id === id))
+        .filter(Boolean);
+      plan.formation = nextKey;
+      plan.baseFormation = nextKey;
+      if (currentStarters.length > 0) {
+        plan.slots = smartArrange(currentStarters, FORMATIONS[nextKey].slots);
+      }
+      selectedMove = null;
+      selectedFreeSlot = null;
+      savePlans();
+      toast(`Game plan set to ${FORMATIONS[nextKey].label}`);
+    }
+    renderPitchView();
+  };
+
+  document.getElementById("resetFreeBtn")?.addEventListener("click", () => {
+    const base = plan.baseFormation || DEFAULT_FORMATION;
+    plan.freeLayout = cloneFormationLayout(base);
+    plan.freeCustomized = false;
+    selectedFreeSlot = null;
+    selectedMove = null;
+    savePlans();
+    toast(`Free Plan positions reset to ${base}.`);
+    renderPitchView();
+  });
+
+  document.getElementById("autoArrangeBtn").onclick = () => {
+    plan.slots = smartArrange(myFb, getActiveLayout(plan));
+    savePlans();
+    selectedMove = null;
+    toast("Starting XI auto-arranged by natural positions.");
+    renderPitchView();
+  };
+
+  document.getElementById("cancelMoveBtn")?.addEventListener("click", () => { selectedMove = null; renderPitchView(); });
+
+  // Free Plan Inspector actions
+  document.getElementById("freeDoneSlotBtn")?.addEventListener("click", () => {
+    selectedFreeSlot = null;
+    renderPitchView();
+  });
+  document.getElementById("freeSignSlotBtn")?.addEventListener("click", () => switchPage("market"));
+  document.getElementById("freeSwapSlotBtn")?.addEventListener("click", () => {
+    if (selectedFreeSlot !== null && plan.slots[selectedFreeSlot] !== null) {
+      selectedMove = { type: "slot", index: selectedFreeSlot };
+      renderPitchView();
+    }
+  });
+  document.getElementById("freeBenchSlotBtn")?.addEventListener("click", () => {
+    if (selectedFreeSlot !== null && plan.slots[selectedFreeSlot] !== null) {
+      executeMove(me, plan, { type: "slot", index: selectedFreeSlot }, { type: "bench", fid: null }, allFb);
+    }
+  });
+
+  contentEl.querySelectorAll("[data-set-role]").forEach(btn => {
     btn.onclick = () => {
-      plan.formation = btn.dataset.formation;
-      savePlans(); selectedMove = null;
-      toast(`Formation set to ${FORMATIONS[plan.formation].label}`);
+      if (!isFree || selectedFreeSlot === null || selectedFreeSlot === SQUAD_SIZE - 1) return;
+      const newRole = btn.dataset.setRole;
+      if (!PES_ROLES[newRole] || newRole === "GK") return;
+      const slot = plan.freeLayout[selectedFreeSlot];
+      if (slot.role === newRole) return;
+
+      const lim = PES_ROLES[newRole].limits;
+      const insideNew = slot.x >= lim.minX && slot.x <= lim.maxX && slot.y >= lim.minY && slot.y <= lim.maxY;
+      const seedX = insideNew ? slot.x : PES_ROLES[newRole].defaultPos.x;
+      const seedY = insideNew ? slot.y : PES_ROLES[newRole].defaultPos.y;
+      slot.role = newRole;
+      const placed = resolveOverlapInLimits(plan.freeLayout, selectedFreeSlot, seedX, seedY);
+      slot.x = placed.x;
+      slot.y = placed.y;
+      plan.freeCustomized = true;
+      savePlans();
+
+      const fid = plan.slots[selectedFreeSlot];
+      const f = fid !== null ? allFb.find(x => x.id === fid) : null;
+      toast(`${f ? f.name : "Slot"} role set to ${newRole} (${PES_ROLES[newRole].name})`);
       renderPitchView();
     };
   });
-  document.getElementById("autoArrangeBtn").onclick = () => {
-    plan.slots = smartArrange(myFb, plan.formation);
-    savePlans(); selectedMove = null;
-    toast("Lineup auto-arranged by natural positions.");
-    renderPitchView();
-  };
-  document.getElementById("cancelMoveBtn")?.addEventListener("click", () => { selectedMove = null; renderPitchView(); });
+
+  if (isFree) {
+    pitchEl.addEventListener("click", (e) => {
+      if (e.target.closest(".pitch-token")) return;
+      if (selectedFreeSlot !== null) {
+        selectedFreeSlot = null;
+        renderPitchView();
+      }
+    });
+  }
 
   contentEl.querySelectorAll(".pitch-token").forEach(el => {
     const idx = Number(el.dataset.slotIdx);
     const hasPlayer = plan.slots[idx] !== null;
-    el.onclick = () => {
-      if (selectedMove) {
-        if (selectedMove.type === "slot" && selectedMove.index === idx) { selectedMove = null; renderPitchView(); }
-        else executeMove(me, plan, selectedMove, { type: "slot", index: idx }, allFb);
-      } else if (hasPlayer) { selectedMove = { type: "slot", index: idx }; renderPitchView(); }
-      else switchPage("market");
-    };
-    if (hasPlayer) {
-      el.addEventListener("dragstart", (e) => { dragSource = { type: "slot", index: idx }; el.classList.add("dragging"); e.dataTransfer.setData("text/plain", String(idx)); });
-      el.addEventListener("dragend", () => { el.classList.remove("dragging"); dragSource = null; });
+
+    if (isFree) {
+      // PES-style Free Positioning via Pointer Events (Mouse + Touch)
+      el.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        e.preventDefault();
+        const rect = pitchEl.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        const slotDef = plan.freeLayout[idx];
+        const origX = slotDef.x;
+        const origY = slotDef.y;
+        const startClientX = e.clientX;
+        const startClientY = e.clientY;
+        const ptrX0 = ((e.clientX - rect.left) / rect.width) * 100;
+        const ptrY0 = ((e.clientY - rect.top) / rect.height) * 100;
+        const offsetX = origX - ptrX0;
+        const offsetY = origY - ptrY0;
+        let moved = false;
+        let curX = origX;
+        let curY = origY;
+
+        try { el.setPointerCapture(e.pointerId); } catch {}
+
+        const onMove = (ev) => {
+          const dist = Math.hypot(ev.clientX - startClientX, ev.clientY - startClientY);
+          if (!moved && dist < 5) return;
+          if (!moved) {
+            moved = true;
+            el.classList.add("is-repositioning");
+            pitchEl.classList.add("is-dragging-free");
+          }
+          const rawX = ((ev.clientX - rect.left) / rect.width) * 100 + offsetX;
+          const rawY = ((ev.clientY - rect.top) / rect.height) * 100 + offsetY;
+          const clamped = clampToRoleLimits(slotDef.role, rawX, rawY);
+          curX = clamped.x;
+          curY = clamped.y;
+          el.style.left = `${curX}%`;
+          el.style.top = `${curY}%`;
+          updateRoleLimitZoneEl(zoneEl, labelEl, slotDef.role, clamped.hitLimit);
+        };
+
+        const finish = () => {
+          el.removeEventListener("pointermove", onMove);
+          el.removeEventListener("pointerup", onUp);
+          el.removeEventListener("pointercancel", onCancel);
+          el.classList.remove("is-repositioning");
+          pitchEl.classList.remove("is-dragging-free");
+          try { if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId); } catch {}
+        };
+
+        const onUp = () => {
+          finish();
+          if (moved) {
+            const placed = resolveOverlapInLimits(plan.freeLayout, idx, curX, curY);
+            slotDef.x = placed.x;
+            slotDef.y = placed.y;
+            plan.freeCustomized = true;
+            selectedFreeSlot = idx;
+            savePlans();
+            renderPitchView();
+          } else {
+            if (selectedMove) {
+              if (selectedMove.type === "slot" && selectedMove.index === idx) {
+                selectedMove = null;
+                renderPitchView();
+              } else {
+                executeMove(me, plan, selectedMove, { type: "slot", index: idx }, allFb);
+              }
+            } else {
+              selectedFreeSlot = selectedFreeSlot === idx ? null : idx;
+              renderPitchView();
+            }
+          }
+        };
+
+        const onCancel = () => {
+          finish();
+          el.style.left = `${origX}%`;
+          el.style.top = `${origY}%`;
+          updateRoleLimitZoneEl(zoneEl, labelEl, selectedFreeSlot !== null ? layout[selectedFreeSlot].role : null, false);
+        };
+
+        el.addEventListener("pointermove", onMove);
+        el.addEventListener("pointerup", onUp);
+        el.addEventListener("pointercancel", onCancel);
+      });
+    } else {
+      el.onclick = () => {
+        if (selectedMove) {
+          if (selectedMove.type === "slot" && selectedMove.index === idx) { selectedMove = null; renderPitchView(); }
+          else executeMove(me, plan, selectedMove, { type: "slot", index: idx }, allFb);
+        } else if (hasPlayer) { selectedMove = { type: "slot", index: idx }; renderPitchView(); }
+        else switchPage("market");
+      };
+      if (hasPlayer) {
+        el.addEventListener("dragstart", (e) => { dragSource = { type: "slot", index: idx }; el.classList.add("dragging"); e.dataTransfer.setData("text/plain", String(idx)); });
+        el.addEventListener("dragend", () => { el.classList.remove("dragging"); dragSource = null; });
+      }
     }
+
+    // Drop target works in BOTH preset formations and Free Plan (for dragging from Starters & Bench)
     el.addEventListener("dragover", (e) => { e.preventDefault(); el.classList.add("drag-over"); });
     el.addEventListener("dragleave", () => el.classList.remove("drag-over"));
     el.addEventListener("drop", (e) => { e.preventDefault(); el.classList.remove("drag-over"); if (dragSource) executeMove(me, plan, dragSource, { type: "slot", index: idx }, allFb); });
@@ -1460,7 +2001,7 @@ function renderRankings() {
   const q = (document.getElementById("rankingSearchInput")?.value || "").trim().toLowerCase();
 
   if (rankings.length === 0) {
-    podium.innerHTML = `<div class="surface-box" style="grid-column:1/-1;text-align:center;padding:34px"><p class="body-muted">No qualified managers yet (minimum 5 footballers required).</p></div>`;
+    podium.innerHTML = `<div class="surface-box" style="grid-column:1/-1;text-align:center;padding:34px"><p class="body-muted">No qualified managers yet (minimum ${SQUAD_SIZE} footballers required).</p></div>`;
     document.getElementById("rankingsBody").innerHTML = "";
     return;
   }
@@ -1965,7 +2506,7 @@ async function signOut() {
     try { await apiPost("/api/logout"); } catch {}
   }
   session = { role: "guest", playerId: null };
-  selectedMove = null; dragSource = null;
+  selectedMove = null; selectedFreeSlot = null; dragSource = null;
   closeModal("profileModal");
   toast("Signed out.");
   renderAll();
@@ -1996,7 +2537,7 @@ function openProfileModal(initialTab = "overview") {
       body.innerHTML = `
         <div class="acct-head-row">
           <div>
-            <span class="mono-pill ${freshMe.teamIds.length >= 5 ? "forest" : ""}">${freshMe.teamIds.length >= 5 ? "Qualified manager" : `Need ${5 - freshMe.teamIds.length} more`}</span>
+            <span class="mono-pill ${freshMe.teamIds.length >= SQUAD_SIZE ? "forest" : ""}">${freshMe.teamIds.length >= SQUAD_SIZE ? "Qualified manager" : `Need ${SQUAD_SIZE - freshMe.teamIds.length} more`}</span>
             <h3 style="margin-top:8px">${escHtml(freshMe.username)}</h3>
           </div>
           <div class="segmented-ctrl" role="tablist">
@@ -2008,7 +2549,7 @@ function openProfileModal(initialTab = "overview") {
           <div class="acct-grid">
             <div class="acct-stat"><small>Budget</small><strong class="forest-text">$${fmt(freshMe.budget)}</strong></div>
             <div class="acct-stat"><small>Points</small><strong>${freshMe.points} pts</strong></div>
-            <div class="acct-stat"><small>Squad</small><strong>${freshMe.teamIds.length} / 5+</strong></div>
+            <div class="acct-stat"><small>Squad</small><strong>${freshMe.teamIds.length} / ${SQUAD_SIZE}+</strong></div>
             <div class="acct-stat"><small>Wheel Spins</small><strong>${freshMe.wheelSpins}</strong></div>
           </div>
           <div class="btn-row-2">
@@ -2108,6 +2649,7 @@ function openProfileModal(initialTab = "overview") {
           savePlans();
           session = { role: "guest", playerId: null };
           selectedMove = null;
+          selectedFreeSlot = null;
           dragSource = null;
           closeModal("profileModal");
           await refreshState();
@@ -2126,7 +2668,7 @@ function openAuthModal(mode = "login") {
   document.getElementById("authModalTitle").textContent = mode === "login" ? "Sign in to PITCH XI" : "Create manager account";
   document.getElementById("authSubtitle").textContent = mode === "login"
     ? "Enter your username and password to continue."
-    : "Start with a $100,000 transfer budget and 1 free wheel spin.";
+    : "Start with a $220,000 transfer budget and 1 free wheel spin.";
   document.getElementById("authSubmitBtn").textContent = mode === "login" ? "Sign in" : "Create account";
   document.getElementById("authPassword")?.setAttribute("autocomplete", mode === "login" ? "current-password" : "new-password");
   openOverlay("authModal");
@@ -2138,6 +2680,8 @@ function openAuthModal(mode = "login") {
 async function performLogin(username, password) {
   const res = await apiPost("/api/login", { username, password });
   if (!res.ok) { toast(res.message, true); return false; }
+  selectedMove = null;
+  selectedFreeSlot = null;
   if (res.role === "admin") {
     session = { role: "admin", playerId: null };
     switchPage("admin");

@@ -127,11 +127,11 @@ public class GameData {
         findFootballer(32).points = 5;   // Hakimi
         findFootballer(40).points = 10;  // Messi
 
-        // Preloaded demo manager accounts (password: 1234)
-        seedDemoManager("Hamdy", "1234", new int[]{1, 8, 2, 32, 3});
-        seedDemoManager("Eljaghawy", "1234", new int[]{4, 26, 23, 21, 33});
-        seedDemoManager("Ahmed", "1234", new int[]{7, 28, 11, 39, 9});
-        seedDemoManager("Omar", "1234", new int[]{40, 25, 29, 30, 27});
+        // Preloaded demo manager accounts (password: 1234) — full 11-player squads
+        seedDemoManager("Hamdy", "1234", new int[]{1, 10, 38, 8, 11, 42, 2, 32, 12, 39, 3});
+        seedDemoManager("Eljaghawy", "1234", new int[]{4, 22, 16, 26, 23, 35, 21, 15, 30, 12, 33});
+        seedDemoManager("Ahmed", "1234", new int[]{7, 31, 41, 28, 11, 34, 39, 2, 21, 30, 9});
+        seedDemoManager("Omar", "1234", new int[]{40, 25, 38, 29, 20, 42, 30, 15, 12, 39, 27});
     }
 
     private static void seedDemoManager(String username, String password, int[] footballerIds) {

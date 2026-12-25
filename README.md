@@ -7,9 +7,9 @@ A Java-based Fantasy Football management platform featuring both a **Terminal CL
 - **Dual Interface**: Switch between a classic terminal menu (**CLI Mode**) and a full-width, responsive multi-page web application (**Web UI Mode**) tailored for phones, tablets, laptops, and large desktop monitors, with **Light & Matte Dark** theme switching.
 - **Overview Hub & Quick Search**: Live season telemetry, top valuations index, championship race preview, and instant `/` or `Ctrl+K` search across footballers, clubs, and pages.
 - **Transfer Market & Player Profiles**: Browse real player portraits in **Cards** or **Table** view; search, filter by league or position (`FWD`, `MID`, `DEF`, `GK`), sort by value/points/name, and open the slide-over **Player Profile Drawer** to sign, sell, or swap footballers within your budget.
-- **Tactical Lineup Pitch**: Photographic stadium grass pitch with circular player portrait medallions across 4 formations (`2-1-1`, `1-2-1`, `1-1-2`, `2-0-2`), natural-position auto-arrange, and drag-and-drop or tap-to-swap bench management.
+- **Tactical Lineup Pitch**: Photographic stadium grass pitch with circular player portrait medallions for a full **11-player starting XI**, a unified **Game Plan** dropdown selector (8 real formations including `4-3-3`, `4-4-2`, `4-2-3-1`, `3-5-2`, `3-4-3`, `5-3-2`, `4-3-1-2`, `4-1-4-1` plus **Free Plan**), PES-style role movement limits and role switching in Free Plan, natural-position auto-arrange, and drag-and-drop or tap-to-swap bench management.
 - **Lucky Wheel**: Spin to win bonus budget (`+$3K` to `+$15K` jackpot) or bonus points (`+5` / `+10`), or risk a `-$2K` tax. Every manager starts with 1 free spin and earns `+1` spin after each league matchday.
-- **Standings & Competition End**: Live searchable rankings for all qualified managers (minimum 5 footballers), Top 3 podium, and final Champion announcement when the season closes.
+- **Standings & Competition End**: Live searchable rankings for all qualified managers (minimum 11 footballers), Top 3 podium, and final Champion announcement when the season closes.
 
 ## Project Structure
 
@@ -61,12 +61,12 @@ When prompted, choose:
 
 | Rule | Value |
 | :--- | :--- |
-| Starting Manager Budget | `$100,000` |
-| Minimum Squad Size (for Ranking & Match Points) | `5` footballers |
+| Starting Manager Budget | `$220,000` |
+| Minimum Squad Size (for Ranking & Match Points) | `11` footballers |
 | Goal Scored | `+5 pts` & `+$2,500` market value per goal |
 | No Goals in Matchday | `-$1,000` market value (minimum `$1,000`) |
 | Matchday Spin Reward | `+1` Lucky Wheel spin for every manager |
 
 ## Getting Started
 
-The application preloads **7 major leagues** (Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Saudi Pro League, MLS), **14 clubs**, **42 footballers** with real portraits, **4 demo manager accounts** (`Hamdy`, `Eljaghawy`, `Ahmed`, `Omar` — password `1234`), and the **Admin Studio** account (`Admin` / `Admin123`). Click the **`i`** info button next to **Sign in** to view or pre-fill any demo account, or click **Sign in** &rarr; **Register** to create your own manager account with a `$100,000` transfer budget and 1 free Lucky Wheel spin.
+The application preloads **7 major leagues** (Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Saudi Pro League, MLS), **14 clubs**, **42 footballers** with real portraits, **4 demo manager accounts** (`Hamdy`, `Eljaghawy`, `Ahmed`, `Omar` — password `1234`, each starting with a full 11-player squad), and the **Admin Studio** account (`Admin` / `Admin123`). Click the **`i`** info button next to **Sign in** to view or pre-fill any demo account, or click **Sign in** &rarr; **Register** to create your own manager account with a `$220,000` transfer budget and 1 free Lucky Wheel spin.

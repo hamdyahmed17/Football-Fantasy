@@ -68,7 +68,7 @@ public class Competition {
         for (int i = 0; i < GameData.players.size(); i++) {
             Player p = GameData.players.get(i);
             p.wheelSpins++;
-            if (p.myTeam.size() >= 5)
+            if (p.myTeam.size() >= 11)
                 for (int j = 0; j < matchList.length; j++)
                     if (goals[j] > 0 && p.myTeam.contains(matchList[j]))
                         p.points += goals[j] * 5;
@@ -78,12 +78,12 @@ public class Competition {
     public static Player[] getRankedPlayers() {
         int count = 0;
         for (int i = 0; i < GameData.players.size(); i++)
-            if (GameData.players.get(i).myTeam.size() >= 5) count++;
+            if (GameData.players.get(i).myTeam.size() >= 11) count++;
 
         Player[] arr = new Player[count];
         int idx = 0;
         for (int i = 0; i < GameData.players.size(); i++)
-            if (GameData.players.get(i).myTeam.size() >= 5) arr[idx++] = GameData.players.get(i);
+            if (GameData.players.get(i).myTeam.size() >= 11) arr[idx++] = GameData.players.get(i);
 
         for (int i = 0; i < arr.length - 1; i++) {
             for (int j = 0; j < arr.length - i - 1; j++) {
@@ -99,7 +99,7 @@ public class Competition {
 
     public static void showRankings(boolean top3Only) {
         Player[] arr = getRankedPlayers();
-        if (arr.length == 0) { System.out.println("No ranked players yet (need Min 5 footballers)."); return; }
+        if (arr.length == 0) { System.out.println("No ranked players yet (need Min 11 footballers)."); return; }
 
         int limit = (top3Only && arr.length > 3) ? 3 : arr.length;
 

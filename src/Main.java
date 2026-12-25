@@ -29,7 +29,7 @@ public class Main {
         int choice;
         do {
             System.out.println("\n===== FOOTBALL FANTASY (CLI) =====");
-            System.out.println("1. Register Player (100K Budget)");
+            System.out.println("1. Register Player (220K Budget)");
             System.out.println("2. Player Login");
             System.out.println("3. Admin Login");
             System.out.println("4. Show Rankings");

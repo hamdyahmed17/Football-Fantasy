@@ -5,7 +5,7 @@ public class Player {
     int id;
     String username;
     String password;
-    int budget = 100000;
+    int budget = 220000;
     int points = 0;
     int wheelSpins = 1;
     LinkedList<Footballer> myTeam = new LinkedList<>();
@@ -61,7 +61,7 @@ public class Player {
     }
 
     public void showMyTeam() {
-        System.out.println("My Squad (" + myTeam.size() + " players, Min 5) | Budget: " + budget + " | Points: " + points);
+        System.out.println("My Squad (" + myTeam.size() + " players, Min 11) | Budget: " + budget + " | Points: " + points);
         for (int i = 0; i < myTeam.size(); i++)
             myTeam.get(i).showPlayer();
     }
@@ -70,7 +70,7 @@ public class Player {
         int ch;
         do {
             System.out.println("\n--- Player: " + username + " | Budget: " + budget
-                    + " | Pts: " + points + " | Team: " + myTeam.size() + " (Min 5) | Spins: " + wheelSpins + " ---");
+                    + " | Pts: " + points + " | Team: " + myTeam.size() + " (Min 11) | Spins: " + wheelSpins + " ---");
             System.out.println("1. Show All  2. Search  3. Buy  4. Sell  5. Replace  6. My Team  7. Rankings  8. Lucky Wheel");
             System.out.println("9. Change Username/Password  10. Delete Account  0. Logout");
             System.out.print("Choice: ");

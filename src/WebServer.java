@@ -116,7 +116,7 @@ public class WebServer {
 
                 Player pl = new Player(GameData.nextPlayerId++, u, pw);
                 GameData.players.addLast(pl);
-                sendJson(ex, 200, "{\"ok\":true,\"message\":\"Registered! Startup Budget: 100,000\",\"player\":" + playerJson(pl) + "}");
+                sendJson(ex, 200, "{\"ok\":true,\"message\":\"Registered! Startup Budget: 220,000\",\"player\":" + playerJson(pl) + "}");
             }
         });
 

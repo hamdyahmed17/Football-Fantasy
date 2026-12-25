@@ -8,7 +8,9 @@
 (function (global) {
   "use strict";
 
-  const STORAGE_KEY = "pitchxi_browser_db_v1";
+  const STORAGE_KEY = "pitchxi_browser_db_v2";
+  const STARTING_BUDGET = 220000;
+  const MIN_SQUAD_SIZE = 11;
   const ADMIN_USER = "Admin";
   const ADMIN_PASS = "Admin123";
 
@@ -46,10 +48,10 @@
   ];
 
   const SEED_MANAGERS = [
-    ["Hamdy",     "1234", [1, 8, 2, 32, 3]],
-    ["Eljaghawy", "1234", [4, 26, 23, 21, 33]],
-    ["Ahmed",     "1234", [7, 28, 11, 39, 9]],
-    ["Omar",      "1234", [40, 25, 29, 30, 27]]
+    ["Hamdy",     "1234", [1, 10, 38, 8, 11, 42, 2, 32, 12, 39, 3]],
+    ["Eljaghawy", "1234", [4, 22, 16, 26, 23, 35, 21, 15, 30, 12, 33]],
+    ["Ahmed",     "1234", [7, 31, 41, 28, 11, 34, 39, 2, 21, 30, 9]],
+    ["Omar",      "1234", [40, 25, 38, 29, 20, 42, 30, 15, 12, 39, 27]]
   ];
 
   function buildSeedDatabase() {
@@ -69,7 +71,7 @@
     }
 
     const players = SEED_MANAGERS.map(([username, password, ids], idx) => {
-      let budget = 100000;
+      let budget = STARTING_BUDGET;
       let points = 0;
       const teamIds = [];
       for (const fid of ids) {
@@ -175,7 +177,7 @@
 
   function buildRankings() {
     return db.players
-      .filter(p => p.teamIds.length >= 5)
+      .filter(p => p.teamIds.length >= MIN_SQUAD_SIZE)
       .slice()
       .sort((a, b) => b.points - a.points)
       .map((p, idx) => ({
@@ -240,10 +242,10 @@
         if (db.players.some(pl => pl.username === u)) {
           return fail("Username already exists.");
         }
-        const pl = { id: db.nextPlayerId++, username: u, password: pw, budget: 100000, points: 0, wheelSpins: 1, teamIds: [] };
+        const pl = { id: db.nextPlayerId++, username: u, password: pw, budget: STARTING_BUDGET, points: 0, wheelSpins: 1, teamIds: [] };
         db.players.push(pl);
         saveDatabase();
-        return ok("Registered! Startup Budget: 100,000", { player: publicPlayer(pl) });
+        return ok("Registered! Startup Budget: 220,000", { player: publicPlayer(pl) });
       }
 
       case "/api/login": {
@@ -490,7 +492,7 @@
 
         for (const pl of db.players) {
           pl.wheelSpins += 1;
-          if (pl.teamIds.length >= 5) {
+          if (pl.teamIds.length >= MIN_SQUAD_SIZE) {
             for (const f of matchList) {
               const g = goalsMap.get(f.id) || 0;
               if (g > 0 && pl.teamIds.includes(f.id)) {
