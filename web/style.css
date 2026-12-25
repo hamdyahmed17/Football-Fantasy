@@ -1550,19 +1550,49 @@ h4 { font-size: 1rem; }
   color: var(--muted);
 }
 
+.pitch-floating-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  z-index: 96;
+  width: min(680px, calc(100vw - 32px));
+  transform: translate3d(-50%, 14px, 0);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.24s var(--ease);
+  will-change: transform, opacity;
+}
+.pitch-floating-dock.is-open {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0);
+  pointer-events: auto;
+}
+body.modal-open .pitch-floating-dock {
+  display: none !important;
+}
+
 .move-notice {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
   background: var(--ink);
   color: var(--bg);
   border-radius: var(--r-md);
-  padding: 11px 16px;
-  margin-bottom: 16px;
-  font-size: 0.88rem;
+  padding: 11px 15px;
+  font-size: 0.86rem;
   font-weight: 500;
+  box-shadow: var(--shadow-lg);
+}
+.move-notice .btn-outline {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--bg);
+  border-color: rgba(255, 255, 255, 0.28);
+  flex-shrink: 0;
+}
+.move-notice .btn-outline:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.55);
 }
 
 .free-plan-hint {
@@ -1574,9 +1604,9 @@ h4 { font-size: 1rem; }
   border: 1px solid var(--line);
   border-left: 3px solid var(--forest);
   border-radius: var(--r-md);
-  padding: 10px 14px;
+  padding: 9px 14px;
   margin-bottom: 14px;
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   color: var(--ink-2);
 }
 
@@ -1585,53 +1615,66 @@ h4 { font-size: 1rem; }
   border: 1px solid var(--line-strong);
   border-left: 3px solid var(--forest);
   border-radius: var(--r-md);
-  padding: 12px 15px;
-  margin-bottom: 14px;
-  box-shadow: var(--shadow-sm);
+  padding: 11px 14px;
+  box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
 }
 .free-inspector-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
 }
 .free-inspector-id {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+.free-inspector-id > div {
   min-width: 0;
 }
 .free-inspector-id strong {
   display: block;
-  font-size: 0.94rem;
+  font-size: 0.92rem;
   line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .free-inspector-sub {
   display: block;
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   color: var(--muted);
-  margin-top: 2px;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .free-inspector-actions {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.free-inspector-actions .btn-sm {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 0.76rem;
 }
 .role-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 42px;
-  height: 30px;
-  padding: 0 8px;
+  min-width: 38px;
+  height: 28px;
+  padding: 0 7px;
   border-radius: 5px;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   color: #ffffff;
   background: #111315;
@@ -1645,20 +1688,22 @@ h4 { font-size: 1rem; }
 .free-role-groups {
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
   padding-top: 8px;
   border-top: 1px solid var(--line);
 }
+.free-role-groups::-webkit-scrollbar { display: none; }
 .free-role-group {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 5px;
+  flex-shrink: 0;
 }
 .free-role-group-label {
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: 0.58rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1671,19 +1716,19 @@ h4 { font-size: 1rem; }
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  flex-wrap: wrap;
 }
 .role-pick-btn {
   border: 1px solid var(--line-strong);
   background: var(--bg);
   color: var(--ink-2);
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 600;
   padding: 4px 8px;
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.14s ease;
+  white-space: nowrap;
 }
 .role-pick-btn:hover { border-color: var(--ink); color: var(--ink); }
 .role-pick-btn.active.group-fwd { background: #b8293d; border-color: #b8293d; color: #ffffff; }
@@ -1691,9 +1736,9 @@ h4 { font-size: 1rem; }
 .role-pick-btn.active.group-def { background: #1d4e89; border-color: #1d4e89; color: #ffffff; }
 
 .free-gk-note {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--muted);
-  padding-top: 8px;
+  padding-top: 7px;
   border-top: 1px solid var(--line);
 }
 
@@ -1781,7 +1826,7 @@ h4 { font-size: 1rem; }
 .box-top::after { top: 0; border-top: none; }
 .box-bottom::after { bottom: 0; border-bottom: none; }
 
-/* PES-Style Role Movement Limit Zone Overlay */
+/* PES-Style Horizontal Role Movement Limit Band Overlay */
 .role-limit-zone {
   position: absolute;
   z-index: 1;
@@ -1791,25 +1836,33 @@ h4 { font-size: 1rem; }
   background: rgba(255, 255, 255, 0.14);
   transition: left 0.14s var(--ease), top 0.14s var(--ease), width 0.14s var(--ease), height 0.14s var(--ease), border-color 0.12s ease, box-shadow 0.12s ease;
 }
+.role-limit-zone.horizontal-band {
+  left: 18px !important;
+  right: 18px !important;
+  width: auto !important;
+  border-left: none;
+  border-right: none;
+  border-radius: 0;
+}
 .role-limit-zone.group-fwd {
-  background: rgba(220, 53, 69, 0.2);
+  background: rgba(220, 53, 69, 0.16);
   border-color: rgba(255, 148, 158, 0.9);
 }
 .role-limit-zone.group-mid {
-  background: rgba(36, 161, 109, 0.22);
+  background: rgba(36, 161, 109, 0.18);
   border-color: rgba(110, 231, 183, 0.9);
 }
 .role-limit-zone.group-def {
-  background: rgba(59, 130, 246, 0.22);
+  background: rgba(59, 130, 246, 0.18);
   border-color: rgba(147, 197, 253, 0.92);
 }
 .role-limit-zone.group-gk {
-  background: rgba(217, 164, 65, 0.26);
+  background: rgba(217, 164, 65, 0.24);
   border-color: rgba(253, 224, 71, 0.95);
 }
 .role-limit-zone.at-limit {
   border-style: solid;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 0 20px rgba(255, 255, 255, 0.26);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), inset 0 -2px 0 rgba(255, 255, 255, 0.5);
 }
 .role-limit-label {
   position: absolute;
@@ -2745,11 +2798,22 @@ h4 { font-size: 1rem; }
     width: auto;
     max-height: min(360px, 54vh);
   }
-  .free-inspector-actions { width: 100%; }
-  .free-inspector-actions > button { flex: 1; }
+  .pitch-floating-dock {
+    left: 10px;
+    right: 10px;
+    width: auto;
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    transform: translate3d(0, 14px, 0);
+  }
+  .pitch-floating-dock.is-open {
+    transform: translate3d(0, 0, 0);
+  }
+  .free-inspector-bar { padding: 10px 12px; gap: 8px; }
+  .free-inspector-actions .btn-sm { padding: 4px 8px; font-size: 0.74rem; }
 
   .pitch-field { height: 540px; }
   .field-lines { inset: 12px; }
+  .role-limit-zone.horizontal-band { left: 12px !important; right: 12px !important; }
   .box-top { top: 12px; height: 64px; }
   .box-bottom { bottom: 12px; height: 64px; }
   .pitch-token { width: 64px; gap: 3px; }

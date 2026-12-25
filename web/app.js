@@ -34,23 +34,29 @@ const SQUAD_SIZE = 11;
 const DEFAULT_FORMATION = "4-3-3";
 const PLANS_STORAGE_KEY = "pitchxi_plans_v2";
 
-// Authentic PES-style tactical roles & per-role pitch movement boundaries (%)
-// x: 0 (left touchline) -> 100 (right touchline)
-// y: 0 (opponent goal line) -> 100 (own goal line)
+// Authentic PES-style horizontal band limits per tactical line (full pitch width left-to-right;
+// horizontal top/bottom depth boundaries per line, while GK stays locked in the goal box)
+const ROLE_GROUP_LIMITS = {
+  FWD: { label: "ATTACK",   minX: 9,  maxX: 91, minY: 10, maxY: 34 },
+  MID: { label: "MIDFIELD", minX: 9,  maxX: 91, minY: 26, maxY: 64 },
+  DEF: { label: "DEFENSE",  minX: 9,  maxX: 91, minY: 54, maxY: 81 },
+  GK:  { label: "GK BOX",   minX: 40, maxX: 60, minY: 87, maxY: 92 }
+};
+
 const PES_ROLES = {
-  GK:  { code: "GK",  name: "Goalkeeper",           group: "GK",  limits: { minX: 40, maxX: 60, minY: 87, maxY: 92 }, defaultPos: { x: 50, y: 90 } },
-  CB:  { code: "CB",  name: "Center Back",          group: "DEF", limits: { minX: 24, maxX: 76, minY: 63, maxY: 81 }, defaultPos: { x: 50, y: 74 } },
-  LB:  { code: "LB",  name: "Left Back",            group: "DEF", limits: { minX: 9,  maxX: 28, minY: 52, maxY: 79 }, defaultPos: { x: 14, y: 68 } },
-  RB:  { code: "RB",  name: "Right Back",           group: "DEF", limits: { minX: 72, maxX: 91, minY: 52, maxY: 79 }, defaultPos: { x: 86, y: 68 } },
-  DMF: { code: "DMF", name: "Defensive Midfielder", group: "MID", limits: { minX: 24, maxX: 76, minY: 48, maxY: 66 }, defaultPos: { x: 50, y: 55 } },
-  CMF: { code: "CMF", name: "Central Midfielder",   group: "MID", limits: { minX: 22, maxX: 78, minY: 36, maxY: 59 }, defaultPos: { x: 50, y: 46 } },
-  LMF: { code: "LMF", name: "Left Midfielder",      group: "MID", limits: { minX: 9,  maxX: 28, minY: 30, maxY: 59 }, defaultPos: { x: 14, y: 44 } },
-  RMF: { code: "RMF", name: "Right Midfielder",     group: "MID", limits: { minX: 72, maxX: 91, minY: 30, maxY: 59 }, defaultPos: { x: 86, y: 44 } },
-  AMF: { code: "AMF", name: "Attacking Midfielder", group: "MID", limits: { minX: 22, maxX: 78, minY: 25, maxY: 45 }, defaultPos: { x: 50, y: 33 } },
-  LWF: { code: "LWF", name: "Left Winger",          group: "FWD", limits: { minX: 9,  maxX: 31, minY: 11, maxY: 34 }, defaultPos: { x: 18, y: 21 } },
-  RWF: { code: "RWF", name: "Right Winger",         group: "FWD", limits: { minX: 69, maxX: 91, minY: 11, maxY: 34 }, defaultPos: { x: 82, y: 21 } },
-  SS:  { code: "SS",  name: "Second Striker",       group: "FWD", limits: { minX: 22, maxX: 78, minY: 16, maxY: 32 }, defaultPos: { x: 50, y: 23 } },
-  CF:  { code: "CF",  name: "Center Forward",       group: "FWD", limits: { minX: 24, maxX: 76, minY: 10, maxY: 25 }, defaultPos: { x: 50, y: 14 } }
+  GK:  { code: "GK",  name: "Goalkeeper",           group: "GK",  limits: ROLE_GROUP_LIMITS.GK,  defaultPos: { x: 50, y: 90 } },
+  CB:  { code: "CB",  name: "Center Back",          group: "DEF", limits: ROLE_GROUP_LIMITS.DEF, defaultPos: { x: 50, y: 74 } },
+  LB:  { code: "LB",  name: "Left Back",            group: "DEF", limits: ROLE_GROUP_LIMITS.DEF, defaultPos: { x: 14, y: 68 } },
+  RB:  { code: "RB",  name: "Right Back",           group: "DEF", limits: ROLE_GROUP_LIMITS.DEF, defaultPos: { x: 86, y: 68 } },
+  DMF: { code: "DMF", name: "Defensive Midfielder", group: "MID", limits: ROLE_GROUP_LIMITS.MID, defaultPos: { x: 50, y: 55 } },
+  CMF: { code: "CMF", name: "Central Midfielder",   group: "MID", limits: ROLE_GROUP_LIMITS.MID, defaultPos: { x: 50, y: 46 } },
+  LMF: { code: "LMF", name: "Left Midfielder",      group: "MID", limits: ROLE_GROUP_LIMITS.MID, defaultPos: { x: 14, y: 44 } },
+  RMF: { code: "RMF", name: "Right Midfielder",     group: "MID", limits: ROLE_GROUP_LIMITS.MID, defaultPos: { x: 86, y: 44 } },
+  AMF: { code: "AMF", name: "Attacking Midfielder", group: "MID", limits: ROLE_GROUP_LIMITS.MID, defaultPos: { x: 50, y: 33 } },
+  LWF: { code: "LWF", name: "Left Winger",          group: "FWD", limits: ROLE_GROUP_LIMITS.FWD, defaultPos: { x: 18, y: 21 } },
+  RWF: { code: "RWF", name: "Right Winger",         group: "FWD", limits: ROLE_GROUP_LIMITS.FWD, defaultPos: { x: 82, y: 21 } },
+  SS:  { code: "SS",  name: "Second Striker",       group: "FWD", limits: ROLE_GROUP_LIMITS.FWD, defaultPos: { x: 50, y: 23 } },
+  CF:  { code: "CF",  name: "Center Forward",       group: "FWD", limits: ROLE_GROUP_LIMITS.FWD, defaultPos: { x: 50, y: 14 } }
 };
 
 const OUTFIELD_ROLE_GROUPS = [
@@ -271,11 +277,33 @@ function getRoleMeta(role) {
   return PES_ROLES[role] || PES_ROLES.CMF;
 }
 
+function resolveRoleInGroup(group, x, y) {
+  if (group === "GK") return "GK";
+  if (group === "DEF") {
+    if (x <= 28) return "LB";
+    if (x >= 72) return "RB";
+    return "CB";
+  }
+  if (group === "MID") {
+    if (x <= 28) return "LMF";
+    if (x >= 72) return "RMF";
+    if (y <= 38) return "AMF";
+    if (y >= 52) return "DMF";
+    return "CMF";
+  }
+  if (x <= 30) return "LWF";
+  if (x >= 70) return "RWF";
+  return y <= 21 ? "CF" : "SS";
+}
+
 function clampToRoleLimits(role, x, y) {
-  const { minX, maxX, minY, maxY } = getRoleMeta(role).limits;
+  const meta = getRoleMeta(role);
+  const { minX, maxX, minY, maxY } = meta.limits;
   const cx = Math.max(minX, Math.min(maxX, x));
   const cy = Math.max(minY, Math.min(maxY, y));
-  const hitLimit = x < minX || x > maxX || y < minY || y > maxY;
+  const hitLimit = meta.group === "GK"
+    ? (x < minX || x > maxX || y < minY || y > maxY)
+    : (y < minY || y > maxY);
   return { x: Math.round(cx * 10) / 10, y: Math.round(cy * 10) / 10, hitLimit };
 }
 
@@ -1268,12 +1296,18 @@ function updateRoleLimitZoneEl(zoneEl, labelEl, role, atLimit = false) {
   }
   const meta = getRoleMeta(role);
   const lim = meta.limits;
-  zoneEl.style.left = `${lim.minX}%`;
+  const isBand = meta.group !== "GK";
+  if (isBand) {
+    zoneEl.style.left = "";
+    zoneEl.style.width = "";
+  } else {
+    zoneEl.style.left = `${lim.minX}%`;
+    zoneEl.style.width = `${lim.maxX - lim.minX}%`;
+  }
   zoneEl.style.top = `${lim.minY}%`;
-  zoneEl.style.width = `${lim.maxX - lim.minX}%`;
   zoneEl.style.height = `${lim.maxY - lim.minY}%`;
-  zoneEl.className = `role-limit-zone group-${meta.group.toLowerCase()}${atLimit ? " at-limit" : ""}`;
-  labelEl.textContent = atLimit ? `${meta.code} LIMIT` : `${meta.code} ZONE`;
+  zoneEl.className = `role-limit-zone${isBand ? " horizontal-band" : ""} group-${meta.group.toLowerCase()}${atLimit ? " at-limit" : ""}`;
+  labelEl.textContent = atLimit ? `${lim.label} LIMIT` : `${lim.label} LINE`;
 }
 
 function togglePlanDropdown(forceOpen) {
@@ -1303,12 +1337,35 @@ function togglePlanDropdown(forceOpen) {
   }
 }
 
+function setPitchFloatingDock(html) {
+  const dock = document.getElementById("pitchFloatingDock");
+  if (!dock) return;
+  if (dock._raf) { cancelAnimationFrame(dock._raf); dock._raf = null; }
+  if (!html || activePage !== "pitch") {
+    dock.classList.remove("is-open");
+    dock.classList.add("hidden");
+    dock.innerHTML = "";
+    return;
+  }
+  const wasOpen = !dock.classList.contains("hidden") && dock.classList.contains("is-open");
+  dock.innerHTML = html;
+  if (!wasOpen) {
+    dock.classList.remove("hidden");
+    void dock.offsetHeight;
+    dock._raf = requestAnimationFrame(() => {
+      dock._raf = null;
+      dock.classList.add("is-open");
+    });
+  }
+}
+
 function renderPitchView() {
   const me = getCurrentPlayer();
   const actionsEl = document.getElementById("pitchHeaderActions");
   const contentEl = document.getElementById("pitchViewContent");
 
   if (!me) {
+    setPitchFloatingDock("");
     actionsEl.innerHTML = "";
     contentEl.innerHTML = `
       <div class="surface-box" style="max-width:520px;margin:28px auto;text-align:center;padding:42px 26px">
@@ -1352,14 +1409,22 @@ function renderPitchView() {
     return idx !== -1 ? `role-${getRoleMeta(layout[idx].role).group.toLowerCase()}` : "";
   };
 
-  let noticeHtml = "";
+  // Constant-height hint above pitch in Free Plan (never replaced, so pitch never shifts!)
+  const hintHtml = isFree ? `
+    <div class="free-plan-hint">
+      <span class="mono-pill forest">Free Plan</span>
+      <span>Hold a player to drag across their line (left-right freely, limited up-down), or tap for controls.</span>
+    </div>` : "";
+
+  // Interactive controls render in the viewport-fixed floating bottom dock (0px pitch shift!)
+  let dockHtml = "";
   if (selectedMove) {
     const movingId = selectedMove.type === "slot" ? plan.slots[selectedMove.index] : selectedMove.fid;
     const movingFb = allFb.find(f => f.id === movingId);
     if (movingFb) {
-      noticeHtml = `
+      dockHtml = `
         <div class="move-notice">
-          <span>Swapping <strong>${escHtml(movingFb.name)}</strong> &mdash; select any slot on the pitch or bench to swap.</span>
+          <span>Swapping <strong>${escHtml(movingFb.name)}</strong> &mdash; tap any slot or bench.</span>
           <button type="button" class="btn btn-outline btn-sm" id="cancelMoveBtn">Cancel</button>
         </div>`;
     } else selectedMove = null;
@@ -1369,24 +1434,24 @@ function renderPitchView() {
     const fid = plan.slots[selectedFreeSlot];
     const slotPlayer = fid !== null ? allFb.find(x => x.id === fid) : null;
     const isGkSlot = selectedFreeSlot === SQUAD_SIZE - 1;
-    noticeHtml = `
+    dockHtml = `
       <div class="free-inspector-bar">
         <div class="free-inspector-top">
           <div class="free-inspector-id">
             <span class="role-badge role-${roleMeta.group.toLowerCase()}">${roleMeta.code}</span>
             <div>
               <strong>${slotPlayer ? escHtml(slotPlayer.name) : `Open ${roleMeta.code} slot`}</strong>
-              <span class="free-inspector-sub">${escHtml(roleMeta.name)} &middot; ${isGkSlot ? "Locked inside goal area" : `Drag inside ${roleMeta.code} limit`}</span>
+              <span class="free-inspector-sub">${escHtml(roleMeta.name)}</span>
             </div>
           </div>
           <div class="free-inspector-actions">
-            ${slotPlayer ? `<button type="button" class="btn btn-outline btn-sm" id="freeSwapSlotBtn">Swap player</button>` : `<button type="button" class="btn btn-outline btn-sm" id="freeSignSlotBtn">Sign player</button>`}
+            ${slotPlayer ? `<button type="button" class="btn btn-outline btn-sm" id="freeSwapSlotBtn">Swap</button>` : `<button type="button" class="btn btn-outline btn-sm" id="freeSignSlotBtn">Sign</button>`}
             ${slotPlayer ? `<button type="button" class="btn btn-outline btn-sm" id="freeBenchSlotBtn">Bench</button>` : ""}
-            <button type="button" class="btn btn-ink btn-sm" id="freeDoneSlotBtn">Done</button>
+            <button type="button" class="close-btn sm" id="freeDoneSlotBtn" aria-label="Close controls">&times;</button>
           </div>
         </div>
         ${isGkSlot
-          ? `<p class="free-gk-note">Goalkeeper is restricted to the goal box. Drag inside the gold zone or swap another keeper in.</p>`
+          ? `<p class="free-gk-note">Goalkeeper is restricted to the goal box. Hold to adjust inside the gold zone.</p>`
           : `<div class="free-role-groups">
               ${OUTFIELD_ROLE_GROUPS.map(g => `
                 <div class="free-role-group">
@@ -1399,12 +1464,6 @@ function renderPitchView() {
                 </div>
               `).join("")}
             </div>`}
-      </div>`;
-  } else if (isFree) {
-    noticeHtml = `
-      <div class="free-plan-hint">
-        <span class="mono-pill forest">Free Plan</span>
-        <span>Hold a player to drag within their role limit, or tap to switch tactical role.</span>
       </div>`;
   }
 
@@ -1426,7 +1485,7 @@ function renderPitchView() {
           </div>
           <div class="token-label">
             <div class="token-name">${selectedMove ? `Place ${slotDef.role}` : `Open ${slotDef.role}`}</div>
-            <div class="token-sub">${isFree ? "Drag / Tap" : (selectedMove ? "Tap to move" : "Sign or drop")}</div>
+            <div class="token-sub">${isFree ? "Hold / Tap" : (selectedMove ? "Tap to move" : "Sign or drop")}</div>
           </div>
         </div>`;
     }
@@ -1501,7 +1560,7 @@ function renderPitchView() {
       <button type="button" class="btn btn-outline btn-sm toolbar-auto" id="autoArrangeBtn">Auto-arrange</button>
     </div>
 
-    ${noticeHtml}
+    ${hintHtml}
 
     <div class="pitch-split">
       <div class="pitch-field ${isFree ? "free-mode" : ""}" id="tacticalPitch">
@@ -1556,9 +1615,12 @@ function renderPitchView() {
       </div>
     </div>`;
 
+  setPitchFloatingDock(dockHtml);
+
   const pitchEl = document.getElementById("tacticalPitch");
   const zoneEl = document.getElementById("roleLimitZone");
   const labelEl = document.getElementById("roleLimitLabel");
+  const dockEl = document.getElementById("pitchFloatingDock");
 
   if (isFree && selectedFreeSlot !== null && !selectedMove) {
     updateRoleLimitZoneEl(zoneEl, labelEl, layout[selectedFreeSlot].role, false);
@@ -1579,7 +1641,7 @@ function renderPitchView() {
       selectedMove = null;
       selectedFreeSlot = null;
       savePlans();
-      toast("Free Plan active — drag players within their role limits or tap to change roles.");
+      toast("Free Plan active — hold players to drag within role limits or tap to change roles.");
     } else {
       const currentStarters = plan.slots
         .filter(id => id !== null)
@@ -1638,27 +1700,27 @@ function renderPitchView() {
     renderPitchView();
   };
 
-  document.getElementById("cancelMoveBtn")?.addEventListener("click", () => { selectedMove = null; renderPitchView(); });
+  dockEl?.querySelector("#cancelMoveBtn")?.addEventListener("click", () => { selectedMove = null; renderPitchView(); });
 
-  // Free Plan Inspector actions
-  document.getElementById("freeDoneSlotBtn")?.addEventListener("click", () => {
+  // Free Plan Floating Dock actions
+  dockEl?.querySelector("#freeDoneSlotBtn")?.addEventListener("click", () => {
     selectedFreeSlot = null;
     renderPitchView();
   });
-  document.getElementById("freeSignSlotBtn")?.addEventListener("click", () => switchPage("market"));
-  document.getElementById("freeSwapSlotBtn")?.addEventListener("click", () => {
+  dockEl?.querySelector("#freeSignSlotBtn")?.addEventListener("click", () => switchPage("market"));
+  dockEl?.querySelector("#freeSwapSlotBtn")?.addEventListener("click", () => {
     if (selectedFreeSlot !== null && plan.slots[selectedFreeSlot] !== null) {
       selectedMove = { type: "slot", index: selectedFreeSlot };
       renderPitchView();
     }
   });
-  document.getElementById("freeBenchSlotBtn")?.addEventListener("click", () => {
+  dockEl?.querySelector("#freeBenchSlotBtn")?.addEventListener("click", () => {
     if (selectedFreeSlot !== null && plan.slots[selectedFreeSlot] !== null) {
       executeMove(me, plan, { type: "slot", index: selectedFreeSlot }, { type: "bench", fid: null }, allFb);
     }
   });
 
-  contentEl.querySelectorAll("[data-set-role]").forEach(btn => {
+  dockEl?.querySelectorAll("[data-set-role]").forEach(btn => {
     btn.onclick = () => {
       if (!isFree || selectedFreeSlot === null || selectedFreeSlot === SQUAD_SIZE - 1) return;
       const newRole = btn.dataset.setRole;
@@ -1721,7 +1783,7 @@ function renderPitchView() {
         slotDef.x = placed.x;
         slotDef.y = placed.y;
         plan.freeCustomized = true;
-        selectedFreeSlot = idx;
+        if (selectedFreeSlot !== null && selectedFreeSlot !== idx) selectedFreeSlot = null;
         savePlans();
         renderPitchView();
       };
@@ -2868,6 +2930,12 @@ function switchPage(pageName) {
   activePage = pageName;
   document.querySelectorAll(".nav-link, .tabbar-btn, .mobile-admin-shortcut").forEach(b => b.classList.toggle("active", b.dataset.page === pageName));
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === `page-${pageName}`));
+  if (pageName !== "pitch") {
+    togglePlanDropdown(false);
+    setPitchFloatingDock("");
+  } else if (appState) {
+    renderPitchView();
+  }
   window.scrollTo({ top: 0, behavior: samePage ? "smooth" : "auto" });
   requestAnimationFrame(updateNavUnderline);
   if (pageName === "wheel") drawWheel(wheelRotation);
@@ -3058,6 +3126,11 @@ document.addEventListener("DOMContentLoaded", () => {
       toggleCredsPopover(false);
       togglePlanDropdown(false);
       OVERLAY_IDS.forEach(closeModal);
+      if (activePage === "pitch" && (selectedMove !== null || selectedFreeSlot !== null)) {
+        selectedMove = null;
+        selectedFreeSlot = null;
+        renderPitchView();
+      }
       return;
     }
     if (e.key === "Tab" && activeLayer) {
