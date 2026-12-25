@@ -203,7 +203,11 @@
       })),
       players: db.players.map(publicPlayer),
       rankings: buildRankings(),
-      wheelPrizes: WHEEL_PRIZES.map(p => ({ ...p }))
+      wheelPrizes: WHEEL_PRIZES.map(p => ({ ...p })),
+      credentials: {
+        admin: [{ username: ADMIN_USER, password: ADMIN_PASS, role: "admin" }],
+        managers: db.players.map(p => ({ username: p.username, password: p.password, role: "player" }))
+      }
     };
   }
 
@@ -259,6 +263,45 @@
       case "/api/logout": {
         adminAuthed = false;
         return ok("Signed out.");
+      }
+
+      case "/api/player/account/update": {
+        const pl = findPlayer(toInt(p.playerId));
+        if (!pl) return fail("Player not found.");
+        const curPw = String(p.currentPassword ?? "").trim();
+        const newU = String(p.newUsername ?? "").trim();
+        const newPw = String(p.newPassword ?? "").trim();
+        if (pl.password !== curPw) return fail("Current password is incorrect.");
+
+        const changeUser = Boolean(newU) && newU !== pl.username;
+        const changePass = Boolean(newPw) && newPw !== pl.password;
+        if (!changeUser && !changePass) return fail("Enter a new username or password.");
+
+        if (changeUser) {
+          if (newU.includes(" ")) return fail("Username cannot contain spaces.");
+          if (newU.toLowerCase() === "admin" || newU.toLowerCase() === ADMIN_USER.toLowerCase()) {
+            return fail("Username already exists.");
+          }
+          if (db.players.some(other => other.id !== pl.id && other.username === newU)) {
+            return fail("Username already exists.");
+          }
+        }
+        if (changePass && newPw.includes(" ")) return fail("Password cannot contain spaces.");
+
+        if (changeUser) pl.username = newU;
+        if (changePass) pl.password = newPw;
+        saveDatabase();
+        return ok("Account updated!", { player: publicPlayer(pl) });
+      }
+
+      case "/api/player/account/delete": {
+        const pl = findPlayer(toInt(p.playerId));
+        if (!pl) return fail("Player not found.");
+        const pw = String(p.password ?? "").trim();
+        if (pl.password !== pw) return fail("Incorrect password.");
+        db.players = db.players.filter(x => x.id !== pl.id);
+        saveDatabase();
+        return ok("Account deleted.");
       }
 
       case "/api/player/buy": {

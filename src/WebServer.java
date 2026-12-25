@@ -153,6 +153,52 @@ public class WebServer {
             }
         });
 
+        server.createContext("/api/player/account/update", ex -> {
+            Map<String, String> p = readForm(ex);
+            synchronized (LOCK) {
+                Player pl = findPlayer(toInt(p.get("playerId")));
+                if (pl == null) { sendMsg(ex, false, "Player not found."); return; }
+                String curPw = p.getOrDefault("currentPassword", "").trim();
+                String newU = p.getOrDefault("newUsername", "").trim();
+                String newPw = p.getOrDefault("newPassword", "").trim();
+                if (!pl.password.equals(curPw)) { sendMsg(ex, false, "Current password is incorrect."); return; }
+
+                boolean changeUser = !newU.isEmpty() && !newU.equals(pl.username);
+                boolean changePass = !newPw.isEmpty() && !newPw.equals(pl.password);
+                if (!changeUser && !changePass) { sendMsg(ex, false, "Enter a new username or password."); return; }
+
+                if (changeUser) {
+                    if (newU.contains(" ")) { sendMsg(ex, false, "Username cannot contain spaces."); return; }
+                    if (AdminAuth.isReservedUsername(newU)) { sendMsg(ex, false, "Username already exists."); return; }
+                    for (int i = 0; i < GameData.players.size(); i++) {
+                        Player other = GameData.players.get(i);
+                        if (other.id != pl.id && other.username.equals(newU)) {
+                            sendMsg(ex, false, "Username already exists."); return;
+                        }
+                    }
+                }
+                if (changePass && newPw.contains(" ")) {
+                    sendMsg(ex, false, "Password cannot contain spaces."); return;
+                }
+
+                if (changeUser) pl.username = newU;
+                if (changePass) pl.password = newPw;
+                sendJson(ex, 200, "{\"ok\":true,\"message\":\"Account updated!\",\"player\":" + playerJson(pl) + "}");
+            }
+        });
+
+        server.createContext("/api/player/account/delete", ex -> {
+            Map<String, String> p = readForm(ex);
+            synchronized (LOCK) {
+                Player pl = findPlayer(toInt(p.get("playerId")));
+                if (pl == null) { sendMsg(ex, false, "Player not found."); return; }
+                String pw = p.getOrDefault("password", "").trim();
+                if (!pl.password.equals(pw)) { sendMsg(ex, false, "Incorrect password."); return; }
+                GameData.removePlayerById(pl.id);
+                sendMsg(ex, true, "Account deleted.");
+            }
+        });
+
         server.createContext("/api/player/buy", ex -> {
             Map<String, String> p = readForm(ex);
             synchronized (LOCK) {
@@ -420,7 +466,17 @@ public class WebServer {
               .append("\",\"budgetChange\":").append(LuckyWheel.BUDGET_CHANGE[i])
               .append(",\"pointsChange\":").append(LuckyWheel.POINTS_CHANGE[i]).append("}");
         }
-        sb.append("]}");
+        sb.append("],\"credentials\":{\"admin\":[{\"username\":\"").append(esc(AdminAuth.getUsername()))
+          .append("\",\"password\":\"").append(esc(AdminAuth.getPassword()))
+          .append("\",\"role\":\"admin\"}],\"managers\":[");
+        for (int i = 0; i < GameData.players.size(); i++) {
+            Player pl = GameData.players.get(i);
+            if (i > 0) sb.append(",");
+            sb.append("{\"username\":\"").append(esc(pl.username))
+              .append("\",\"password\":\"").append(esc(pl.password))
+              .append("\",\"role\":\"player\"}");
+        }
+        sb.append("]}}");
         return sb.toString();
     }
 

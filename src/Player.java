@@ -71,7 +71,8 @@ public class Player {
         do {
             System.out.println("\n--- Player: " + username + " | Budget: " + budget
                     + " | Pts: " + points + " | Team: " + myTeam.size() + " (Min 5) | Spins: " + wheelSpins + " ---");
-            System.out.println("1. Show All  2. Search  3. Buy  4. Sell  5. Replace  6. My Team  7. Rankings  8. Lucky Wheel  0. Logout");
+            System.out.println("1. Show All  2. Search  3. Buy  4. Sell  5. Replace  6. My Team  7. Rankings  8. Lucky Wheel");
+            System.out.println("9. Change Username/Password  10. Delete Account  0. Logout");
             System.out.print("Choice: ");
             ch = cin.nextInt();
 
@@ -100,9 +101,50 @@ public class Player {
                 case 6: showMyTeam(); break;
                 case 7: Competition.showRankings(false); break;
                 case 8: LuckyWheel.spin(this); break;
+                case 9: updateAccountCli(cin); break;
+                case 10:
+                    if (deleteAccountCli(cin)) return;
+                    break;
                 case 0: break;
                 default: System.out.println("Invalid choice.");
             }
         } while (ch != 0);
+    }
+
+    private void updateAccountCli(Scanner cin) {
+        System.out.print("Current password: ");
+        String curPw = cin.next();
+        if (!password.equals(curPw)) { System.out.println("Current password is incorrect."); return; }
+
+        System.out.print("New username (or '-' to keep '" + username + "'): ");
+        String newU = cin.next();
+        System.out.print("New password (or '-' to keep current): ");
+        String newPw = cin.next();
+
+        boolean changeUser = !newU.equals("-") && !newU.equals(username);
+        boolean changePass = !newPw.equals("-") && !newPw.equals(password);
+        if (!changeUser && !changePass) { System.out.println("No changes made."); return; }
+
+        if (changeUser) {
+            if (AdminAuth.isReservedUsername(newU)) { System.out.println("Username already exists."); return; }
+            for (int i = 0; i < GameData.players.size(); i++) {
+                Player other = GameData.players.get(i);
+                if (other.id != id && other.username.equals(newU)) {
+                    System.out.println("Username already exists."); return;
+                }
+            }
+            username = newU;
+        }
+        if (changePass) password = newPw;
+        System.out.println("Account updated! Username: " + username);
+    }
+
+    private boolean deleteAccountCli(Scanner cin) {
+        System.out.print("Confirm password to permanently delete account: ");
+        String pw = cin.next();
+        if (!password.equals(pw)) { System.out.println("Incorrect password."); return false; }
+        GameData.removePlayerById(id);
+        System.out.println("Account deleted.");
+        return true;
     }
 }

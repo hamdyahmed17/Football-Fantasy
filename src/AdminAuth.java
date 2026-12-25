@@ -32,6 +32,16 @@ public class AdminAuth {
         adminPass = (p == null || p.isEmpty()) ? DEFAULT_ADMIN_PASS : p;
     }
 
+    public static String getUsername() {
+        ensureLoaded();
+        return adminUser;
+    }
+
+    public static String getPassword() {
+        ensureLoaded();
+        return adminPass;
+    }
+
     public static boolean verify(String username, String password) {
         ensureLoaded();
         if (adminUser == null || adminPass == null || username == null || password == null) return false;

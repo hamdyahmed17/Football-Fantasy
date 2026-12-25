@@ -33,6 +33,14 @@ public class GameData {
         return null;
     }
 
+    public static void removePlayerById(int pid) {
+        int n = players.size();
+        for (int i = 0; i < n; i++) {
+            Player curr = players.removeFirst();
+            if (curr.id != pid) players.addLast(curr);
+        }
+    }
+
     public static void showAllData() {
         for (int i = 0; i < leagues.size(); i++)
             leagues.get(i).showLeague();

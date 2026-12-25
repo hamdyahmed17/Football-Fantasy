@@ -2,14 +2,14 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#f5f4ef" />
   <title>PITCH XI — Fantasy Football</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23111315'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='26' fill='%23f5f4ef'%3EXI%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=11" />
+  <link rel="stylesheet" href="style.css?v=16" />
 </head>
 <body>
   <!-- EDITORIAL MASTHEAD HEADER -->
@@ -39,10 +39,9 @@
       </nav>
 
       <div class="masthead-right">
-        <button type="button" class="tool-btn search-trigger" id="openCmdBtn" title="Search (/ or Ctrl+K)" aria-label="Search">
+        <button type="button" class="tool-btn search-trigger" id="openCmdBtn" title="Search" aria-label="Search">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><line x1="20" y1="20" x2="16.4" y2="16.4"/></svg>
           <span class="search-trigger-label">Search</span>
-          <kbd>/</kbd>
         </button>
 
         <button type="button" class="tool-btn icon-only" id="themeToggleBtn" title="Switch Light / Dark theme" aria-label="Toggle theme">
@@ -188,7 +187,7 @@
                     <span class="mono-label">03 / COMPETITIONS</span>
                     <h3>Active leagues</h3>
                   </div>
-                  <span id="homeLeagueCountStamp" class="mono-pill">7 LEAGUES</span>
+                  <span id="homeLeagueCountStamp" class="mono-pill">7 leagues</span>
                 </div>
                 <div id="homeLeaguesGrid" class="league-mini-grid"></div>
               </div>
@@ -199,7 +198,7 @@
                     <span class="mono-label">04 / BONUS</span>
                     <h3>Matchday wheel</h3>
                   </div>
-                  <span id="homeSpinStamp" class="mono-pill forest">1 FREE SPIN</span>
+                  <span id="homeSpinStamp" class="mono-pill forest">1 free spin</span>
                 </div>
                 <p class="body-muted">Every manager starts with one free spin and earns +1 spin after each matchday. Win up to +$15,000 or +10 points.</p>
                 <div class="wheel-teaser-foot">
@@ -327,7 +326,7 @@
           </div>
           <div class="wheel-head-right">
             <button id="soundToggleBtn" type="button" class="btn btn-outline btn-sm">Sound: ON</button>
-            <span id="spinsBadge" class="mono-pill forest">0 SPINS</span>
+            <span id="spinsBadge" class="mono-pill forest">0 spins</span>
           </div>
         </header>
 
@@ -389,7 +388,7 @@
             <span class="mono-label">CHAMPIONSHIP TABLE</span>
             <h1>Standings</h1>
           </div>
-          <span class="mono-pill">MIN 5 PLAYERS TO QUALIFY</span>
+          <span class="mono-pill">Min 5 players to qualify</span>
         </header>
 
         <div id="podiumGrid" class="podium-row"></div>
@@ -434,7 +433,7 @@
         </header>
 
         <div id="adminLoginGate" class="surface-box admin-gate-box">
-          <span class="mono-pill">OPERATOR ACCESS</span>
+          <span class="mono-pill">Operator access</span>
           <h2 style="margin-top:12px">Sign in to Admin studio</h2>
           <p class="body-muted" style="margin:6px 0 20px">Simulate league matchdays, manage leagues, clubs, and footballers, or finalize the championship.</p>
           <form id="adminGateForm" class="form-stack">
@@ -466,7 +465,7 @@
                   <h3>Simulate league matchday</h3>
                   <p class="body-muted">Scorers gain +5 pts and +$2,500/goal. Non-scorers drop -$1,000. Every manager earns +1 wheel spin.</p>
                 </div>
-                <span id="matchGoalsBadge" class="mono-pill forest">0 GOALS</span>
+                <span id="matchGoalsBadge" class="mono-pill forest">0 goals</span>
               </div>
 
               <div class="match-bar">
@@ -572,7 +571,7 @@
 
           <div id="admin-pane-season" class="admin-pane">
             <div class="surface-box danger-box">
-              <span class="mono-pill danger">FINAL ACTION</span>
+              <span class="mono-pill danger">Final action</span>
               <h2 style="margin-top:10px">Finalize competition &amp; crown winner</h2>
               <p class="body-muted" style="max-width:600px;margin:8px 0 20px">Closing the season permanently locks transfers, new registrations, wheel spins, and roster changes, and announces the #1 qualified manager as Champion.</p>
               <button id="endCompBtn" class="btn btn-danger btn-lg" type="button">End competition &amp; crown winner</button>
@@ -724,7 +723,7 @@
   </div>
 
   <div id="toastContainer" class="toast-stack" aria-live="polite"></div>
-  <script src="engine.js?v=11"></script>
-  <script src="app.js?v=11"></script>
+  <script src="engine.js?v=16"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>

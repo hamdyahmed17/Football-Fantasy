@@ -221,18 +221,7 @@ function playWinChime(isPositive) {
   });
 }
 
-/* ---------- ACCESS DIRECTORY CREDENTIALS ---------- */
-const ACCESS_CREDENTIALS = {
-  admin: [
-    { username: "Admin", password: "Admin123", role: "admin" }
-  ],
-  managers: [
-    { username: "Hamdy", password: "1234", role: "player" },
-    { username: "Eljaghawy", password: "1234", role: "player" },
-    { username: "Ahmed", password: "1234", role: "player" },
-    { username: "Omar", password: "1234", role: "player" }
-  ]
-};
+/* ---------- ACCESS DIRECTORY STATE ---------- */
 let activeCredsTab = "admin";
 
 /* ---------- TRANSPORT (JAVA SERVER LOCALLY / BROWSER ENGINE ON STATIC HOSTS) ---------- */
@@ -469,6 +458,7 @@ function renderAll() {
   renderWheelSection();
   renderRankings();
   renderAdmin();
+  if (!document.getElementById("credsPopover")?.classList.contains("hidden")) renderCredsPopover();
   requestAnimationFrame(updateNavUnderline);
   observeReveals();
 }
@@ -517,7 +507,7 @@ function renderWinnerBanner() {
   const top = appState.rankings[0];
   banner.classList.remove("hidden");
   banner.innerHTML = top
-    ? `<div><span class="mono-label" style="color:rgba(255,255,255,0.65)">SEASON FINAL</span><h2>${escHtml(top.username)} wins the championship with ${top.points} points</h2></div><span class="mono-pill forest">1ST PLACE</span>`
+    ? `<div><span class="mono-label" style="color:rgba(255,255,255,0.65)">SEASON FINAL</span><h2>${escHtml(top.username)} wins the championship with ${top.points} points</h2></div><span class="mono-pill forest">Champion</span>`
     : `<div><h2>Competition ended</h2></div>`;
 }
 
@@ -639,7 +629,7 @@ function renderHome() {
       return `
         <div class="standing-mini-row ${r.rank === 1 ? "first" : ""}">
           <div class="standing-mini-top">
-            <span><span class="mono-label" style="margin-right:8px">${pad2(r.rank)}</span><strong>${escHtml(r.username)}</strong>${isMe ? `<span class="you-badge">YOU</span>` : ""}</span>
+            <span><span class="mono-label" style="margin-right:8px">${pad2(r.rank)}</span><strong>${escHtml(r.username)}</strong>${isMe ? `<span class="you-badge">You</span>` : ""}</span>
             <span style="font-family:var(--font-mono);font-size:0.84rem;font-weight:600">${r.points} pts</span>
           </div>
           <div class="standing-bar-track"><div class="standing-bar-fill" style="width:${pct}%"></div></div>
@@ -649,7 +639,7 @@ function renderHome() {
 
   // Right Card 2: Active Leagues Directory
   const lgCountEl = document.getElementById("homeLeagueCountStamp");
-  if (lgCountEl) lgCountEl.textContent = `${appState.leagues.length} ${appState.leagues.length === 1 ? "LEAGUE" : "LEAGUES"}`;
+  if (lgCountEl) lgCountEl.textContent = `${appState.leagues.length} ${appState.leagues.length === 1 ? "league" : "leagues"}`;
   const lgGrid = document.getElementById("homeLeaguesGrid");
   if (lgGrid) {
     const items = appState.leagues.map(l => {
@@ -680,8 +670,8 @@ function renderHome() {
 
   // Right Card 3: Spin stamp
   document.getElementById("homeSpinStamp").textContent = me
-    ? `${me.wheelSpins} ${me.wheelSpins === 1 ? "SPIN" : "SPINS"}`
-    : "1 FREE SPIN";
+    ? `${me.wheelSpins} ${me.wheelSpins === 1 ? "spin" : "spins"}`
+    : "1 free spin";
 }
 
 /* ---------- PAGE 2: TRANSFERS ---------- */
@@ -1010,7 +1000,7 @@ function renderPitchView() {
     actionsEl.innerHTML = "";
     contentEl.innerHTML = `
       <div class="surface-box" style="max-width:520px;margin:28px auto;text-align:center;padding:42px 26px">
-        <span class="mono-pill">MANAGER REQUIRED</span>
+        <span class="mono-pill">Manager required</span>
         <h2 style="margin-top:12px">Sign in to manage your lineup</h2>
         <p class="body-muted" style="margin:8px 0 22px">Register with a $100,000 budget or sign in to select formations and arrange your starting five on the pitch.</p>
         <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
@@ -1025,7 +1015,7 @@ function renderPitchView() {
 
   actionsEl.innerHTML = `
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <span class="mono-pill ${me.teamIds.length >= 5 ? "forest" : ""}">${me.teamIds.length >= 5 ? "QUALIFIED SQUAD" : `NEED ${5 - me.teamIds.length} MORE`}</span>
+      <span class="mono-pill ${me.teamIds.length >= 5 ? "forest" : ""}">${me.teamIds.length >= 5 ? "Qualified squad" : `Need ${5 - me.teamIds.length} more`}</span>
       <button type="button" class="btn btn-ink btn-sm" id="pitchBuyMoreBtn">+ Sign players</button>
     </div>`;
   document.getElementById("pitchBuyMoreBtn").onclick = () => switchPage("market");
@@ -1129,7 +1119,7 @@ function renderPitchView() {
             <span class="mono-label">SQUAD LIST</span>
             <h3>Starters &amp; bench</h3>
           </div>
-          <span class="mono-pill">${myFb.length} PLAYERS</span>
+          <span class="mono-pill">${myFb.length} players</span>
         </div>
         <p class="body-muted" style="font-size:0.82rem">Drag or tap any player to change position on the pitch.</p>
         <div class="roster-list">
@@ -1296,12 +1286,12 @@ function renderWheelSection() {
   const hubBtn = document.getElementById("wheelHubBtn");
 
   if (me) {
-    badge.textContent = `${me.wheelSpins} ${me.wheelSpins === 1 ? "SPIN" : "SPINS"}`;
+    badge.textContent = `${me.wheelSpins} ${me.wheelSpins === 1 ? "spin" : "spins"}`;
     const blocked = spinning || appState.ended || me.wheelSpins <= 0;
     spinBtn.disabled = blocked; hubBtn.disabled = blocked;
     spinBtn.textContent = appState.ended ? "Competition ended" : (me.wheelSpins > 0 ? "Spin the wheel" : "No spins left — play a match");
   } else {
-    badge.textContent = "SIGN IN NEEDED";
+    badge.textContent = "Sign in required";
     spinBtn.disabled = false; hubBtn.disabled = false;
     spinBtn.textContent = "Sign in to spin";
   }
@@ -1479,7 +1469,7 @@ function renderRankings() {
     return `
       <tr class="${isMe ? "is-me" : ""}">
         <td style="font-family:var(--font-mono);font-weight:600">${pad2(r.rank)}</td>
-        <td><strong>${escHtml(r.username)}</strong>${isMe ? `<span class="you-badge">YOU</span>` : ""}</td>
+        <td><strong>${escHtml(r.username)}</strong>${isMe ? `<span class="you-badge">You</span>` : ""}</td>
         <td>${r.squadSize} players</td>
         <td style="font-family:var(--font-mono)">$${fmt(r.budget)}</td>
         <td class="right">
@@ -1498,8 +1488,8 @@ function renderAdmin() {
   document.getElementById("adminLoginGate")?.classList.toggle("hidden", isAdmin);
   document.getElementById("adminDashboard").classList.toggle("hidden", !isAdmin);
   document.getElementById("adminHeaderStatus").innerHTML = isAdmin
-    ? `<span class="mono-pill forest">OPERATOR ACTIVE</span>`
-    : `<span class="mono-pill">ADMIN SIGN-IN REQUIRED</span>`;
+    ? `<span class="mono-pill forest">Operator active</span>`
+    : `<span class="mono-pill">Admin sign-in</span>`;
   if (!isAdmin) return;
 
   const leagues = appState.leagues, teams = getAllTeams(), fbs = getAllFootballers();
@@ -1542,7 +1532,7 @@ function renderMatchScorers() {
   const sb = document.getElementById("liveScoreboard");
   const box = document.getElementById("matchScorersList");
   const totalGoals = Object.values(matchGoals).reduce((a, b) => a + b, 0);
-  document.getElementById("matchGoalsBadge").textContent = `${totalGoals} ${totalGoals === 1 ? "GOAL" : "GOALS"}`;
+  document.getElementById("matchGoalsBadge").textContent = `${totalGoals} ${totalGoals === 1 ? "goal" : "goals"}`;
   if (!league) { sb.innerHTML = ""; box.innerHTML = ""; return; }
 
   sb.innerHTML = league.teams.map(t => {
@@ -1584,7 +1574,9 @@ function renderMatchScorers() {
 function openCmdModal() {
   document.getElementById("cmdSearchInput").value = "";
   renderCmdResults("");
+  document.getElementById("cmdResults").scrollTop = 0;
   document.getElementById("cmdModal").classList.remove("hidden");
+  document.body.classList.add("cmd-open");
   setTimeout(() => document.getElementById("cmdSearchInput").focus(), 40);
 }
 
@@ -1600,8 +1592,7 @@ function renderCmdResults(query) {
   ].filter(p => !q || p.title.toLowerCase().includes(q) || p.sub.toLowerCase().includes(q));
 
   const players = (appState ? getAllFootballers() : [])
-    .filter(f => !q || f.name.toLowerCase().includes(q) || f.teamName.toLowerCase().includes(q) || f.leagueName.toLowerCase().includes(q))
-    .slice(0, 6);
+    .filter(f => !q || f.name.toLowerCase().includes(q) || f.teamName.toLowerCase().includes(q) || f.leagueName.toLowerCase().includes(q));
 
   const box = document.getElementById("cmdResults");
   box.innerHTML = [
@@ -1616,7 +1607,7 @@ function renderCmdResults(query) {
     ...pages.map(p => `
       <button type="button" class="cmd-row" data-cmd-page="${p.key}">
         <div><strong>${p.title}</strong><div class="body-muted" style="font-size:0.76rem">${p.sub}</div></div>
-        <span class="mono-pill">PAGE</span>
+        <span class="mono-pill">Page</span>
       </button>`)
   ].join("") || `<p class="body-muted" style="padding:12px">No matches.</p>`;
 
@@ -1628,24 +1619,30 @@ function renderCmdResults(query) {
   });
 }
 
-/* ---------- ACCESS CREDENTIALS POPOVER ---------- */
+/* ---------- ACCESS CREDENTIALS POPOVER (SYNCED WITH LIVE STATE) ---------- */
 function renderCredsPopover() {
   const list = document.getElementById("credsList");
   if (!list) return;
+  const creds = appState?.credentials || { admin: [], managers: [] };
+  const mgrTab = document.querySelector("[data-creds-tab='managers']");
+  if (mgrTab) mgrTab.textContent = `Managers (${(creds.managers || []).length})`;
+
   document.querySelectorAll("[data-creds-tab]").forEach(btn => {
     const active = btn.dataset.credsTab === activeCredsTab;
     btn.classList.toggle("active", active);
     btn.setAttribute("aria-selected", String(active));
   });
-  const rows = ACCESS_CREDENTIALS[activeCredsTab] || [];
-  list.innerHTML = rows.map(acc => `
-    <button type="button" class="creds-row" data-fill-user="${escHtml(acc.username)}" data-fill-pass="${escHtml(acc.password)}">
-      <span class="creds-user">
-        <span class="creds-role-dot ${acc.role === "admin" ? "admin" : ""}"></span>
-        <strong>${escHtml(acc.username)}</strong>
-      </span>
-      <span class="creds-pass">${escHtml(acc.password)}</span>
-    </button>`).join("");
+  const rows = creds[activeCredsTab] || [];
+  list.innerHTML = rows.length === 0
+    ? `<p class="body-muted" style="padding:14px 16px;font-size:0.82rem">No accounts yet.</p>`
+    : rows.map(acc => `
+      <button type="button" class="creds-row" data-fill-user="${escHtml(acc.username)}" data-fill-pass="${escHtml(acc.password)}">
+        <span class="creds-user">
+          <span class="creds-role-dot ${acc.role === "admin" ? "admin" : ""}"></span>
+          <strong>${escHtml(acc.username)}</strong>
+        </span>
+        <span class="creds-pass">${escHtml(acc.password)}</span>
+      </button>`).join("");
 
   list.querySelectorAll(".creds-row").forEach(btn => {
     btn.onclick = () => {
@@ -1669,7 +1666,10 @@ function toggleCredsPopover(forceOpen) {
 }
 
 /* ---------- ACCOUNT, AUTH & NAVIGATION ---------- */
-function closeModal(id) { document.getElementById(id)?.classList.add("hidden"); }
+function closeModal(id) {
+  document.getElementById(id)?.classList.add("hidden");
+  if (id === "cmdModal") document.body.classList.remove("cmd-open");
+}
 
 async function signOut() {
   if (session.role === "admin") {
@@ -1682,13 +1682,13 @@ async function signOut() {
   renderAll();
 }
 
-function openProfileModal() {
+function openProfileModal(initialTab = "overview") {
   const me = getCurrentPlayer();
   const body = document.getElementById("profileModalBody");
   if (session.role === "admin") {
     body.innerHTML = `
       <div style="margin-bottom:18px">
-        <span class="mono-pill forest">OPERATOR</span>
+        <span class="mono-pill forest">Operator</span>
         <h3 style="margin-top:8px">Administrator</h3>
         <p class="body-muted">Full access to matchday simulation and competition controls.</p>
       </div>
@@ -1699,23 +1699,127 @@ function openProfileModal() {
     document.getElementById("profGoAdminBtn").onclick = () => { closeModal("profileModal"); switchPage("admin"); };
     document.getElementById("profLogoutBtn").onclick = signOut;
   } else if (me) {
-    body.innerHTML = `
-      <div>
-        <span class="mono-pill ${me.teamIds.length >= 5 ? "forest" : ""}">${me.teamIds.length >= 5 ? "QUALIFIED MANAGER" : `NEED ${5 - me.teamIds.length} MORE`}</span>
-        <h3 style="margin-top:8px">${escHtml(me.username)}</h3>
-      </div>
-      <div class="acct-grid">
-        <div class="acct-stat"><small>Budget</small><strong class="forest-text">$${fmt(me.budget)}</strong></div>
-        <div class="acct-stat"><small>Points</small><strong>${me.points} pts</strong></div>
-        <div class="acct-stat"><small>Squad</small><strong>${me.teamIds.length} / 5+</strong></div>
-        <div class="acct-stat"><small>Wheel Spins</small><strong>${me.wheelSpins}</strong></div>
-      </div>
-      <div class="btn-row-2">
-        <button type="button" class="btn btn-ink full-w" id="profGoPitchBtn">Open lineup</button>
-        <button type="button" class="btn btn-outline full-w" id="profLogoutBtn">Sign out</button>
-      </div>`;
-    document.getElementById("profGoPitchBtn").onclick = () => { closeModal("profileModal"); switchPage("pitch"); };
-    document.getElementById("profLogoutBtn").onclick = signOut;
+    let tab = initialTab === "settings" ? "settings" : "overview";
+    let deleteOpen = false;
+
+    const renderBody = () => {
+      const freshMe = getCurrentPlayer() || me;
+      body.innerHTML = `
+        <div class="acct-head-row">
+          <div>
+            <span class="mono-pill ${freshMe.teamIds.length >= 5 ? "forest" : ""}">${freshMe.teamIds.length >= 5 ? "Qualified manager" : `Need ${5 - freshMe.teamIds.length} more`}</span>
+            <h3 style="margin-top:8px">${escHtml(freshMe.username)}</h3>
+          </div>
+          <div class="segmented-ctrl" role="tablist">
+            <button type="button" class="seg-btn ${tab === "overview" ? "active" : ""}" data-acct-tab="overview">Overview</button>
+            <button type="button" class="seg-btn ${tab === "settings" ? "active" : ""}" data-acct-tab="settings">Settings</button>
+          </div>
+        </div>
+        ${tab === "overview" ? `
+          <div class="acct-grid">
+            <div class="acct-stat"><small>Budget</small><strong class="forest-text">$${fmt(freshMe.budget)}</strong></div>
+            <div class="acct-stat"><small>Points</small><strong>${freshMe.points} pts</strong></div>
+            <div class="acct-stat"><small>Squad</small><strong>${freshMe.teamIds.length} / 5+</strong></div>
+            <div class="acct-stat"><small>Wheel Spins</small><strong>${freshMe.wheelSpins}</strong></div>
+          </div>
+          <div class="btn-row-2">
+            <button type="button" class="btn btn-ink full-w" id="profGoPitchBtn">Open lineup</button>
+            <button type="button" class="btn btn-outline full-w" id="profLogoutBtn">Sign out</button>
+          </div>
+        ` : `
+          <form id="acctUpdateForm" class="form-stack" style="margin-top:16px">
+            <label class="field">
+              <span>Username</span>
+              <input id="acctNewUsername" class="input-ctrl" value="${escHtml(freshMe.username)}" autocomplete="username" required />
+            </label>
+            <label class="field">
+              <span>New password (optional)</span>
+              <input id="acctNewPassword" type="password" class="input-ctrl" placeholder="Leave blank to keep current" autocomplete="new-password" />
+            </label>
+            <label class="field">
+              <span>Current password</span>
+              <input id="acctCurrentPassword" type="password" class="input-ctrl" placeholder="Required to save changes" autocomplete="current-password" required />
+            </label>
+            <button type="submit" class="btn btn-ink full-w">Save changes</button>
+          </form>
+
+          <hr class="hairline" />
+
+          <div class="acct-danger-zone">
+            <div class="acct-danger-head">
+              <div>
+                <strong>Delete account</strong>
+                <p class="body-muted" style="font-size:0.8rem;margin-top:2px">Permanently remove your manager profile and squad.</p>
+              </div>
+              ${deleteOpen ? "" : `<button type="button" class="btn btn-danger btn-sm" id="acctOpenDeleteBtn">Delete</button>`}
+            </div>
+            ${deleteOpen ? `
+              <form id="acctDeleteForm" class="form-stack" style="margin-top:12px">
+                <label class="field">
+                  <span>Confirm password</span>
+                  <input id="acctDeletePassword" type="password" class="input-ctrl" placeholder="Enter your password to delete" autocomplete="current-password" required />
+                </label>
+                <div class="btn-row-2">
+                  <button type="button" class="btn btn-outline full-w" id="acctCancelDeleteBtn">Cancel</button>
+                  <button type="submit" class="btn btn-danger full-w">Confirm delete</button>
+                </div>
+              </form>
+            ` : ""}
+          </div>
+        `}`;
+
+      body.querySelectorAll("[data-acct-tab]").forEach(btn => {
+        btn.onclick = () => { tab = btn.dataset.acctTab; deleteOpen = false; renderBody(); };
+      });
+      document.getElementById("profGoPitchBtn")?.addEventListener("click", () => { closeModal("profileModal"); switchPage("pitch"); });
+      document.getElementById("profLogoutBtn")?.addEventListener("click", signOut);
+
+      document.getElementById("acctUpdateForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const newUsername = document.getElementById("acctNewUsername").value.trim();
+        const newPassword = document.getElementById("acctNewPassword").value.trim();
+        const currentPassword = document.getElementById("acctCurrentPassword").value.trim();
+        const res = await apiPost("/api/player/account/update", {
+          playerId: freshMe.id,
+          newUsername,
+          newPassword,
+          currentPassword
+        });
+        toast(res.message, !res.ok);
+        if (res.ok) {
+          await refreshState();
+          tab = "overview";
+          renderBody();
+        }
+      });
+
+      document.getElementById("acctOpenDeleteBtn")?.addEventListener("click", () => {
+        deleteOpen = true;
+        renderBody();
+        setTimeout(() => document.getElementById("acctDeletePassword")?.focus(), 20);
+      });
+      document.getElementById("acctCancelDeleteBtn")?.addEventListener("click", () => {
+        deleteOpen = false;
+        renderBody();
+      });
+      document.getElementById("acctDeleteForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const password = document.getElementById("acctDeletePassword").value.trim();
+        const res = await apiPost("/api/player/account/delete", { playerId: freshMe.id, password });
+        toast(res.message, !res.ok);
+        if (res.ok) {
+          delete playerPlans[freshMe.id];
+          savePlans();
+          session = { role: "guest", playerId: null };
+          selectedMove = null;
+          dragSource = null;
+          closeModal("profileModal");
+          await refreshState();
+        }
+      });
+    };
+
+    renderBody();
   } else { openAuthModal("login"); return; }
   document.getElementById("profileModal").classList.remove("hidden");
 }
